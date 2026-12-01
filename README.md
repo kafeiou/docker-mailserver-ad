@@ -221,7 +221,7 @@ docker run --name mailserver \
 ---
 
 ## 🛡️ Rspamd Security & Web Management Guide
-For detailed instructions on Rspamd spam filtering, Web UI management (`http://<IP>:11334`, default password: `kafeiou.pw`), Zero-Bounce Quarantine (`SPAM_EMAIL` false-positive rescue), online whitelist/blacklist maps, and deep archive inspection, please refer to the dedicated **[Rspamd Security Guide (RSPAMD.md)](RSPAMD.md)**.
+For detailed instructions on Rspamd spam filtering, Web UI management (`http://<IP>:11334`, default password: `kafeiou.pw`), Zero-Bounce Quarantine (`SPAM_EMAIL` false-positive rescue), online whitelist/blacklist maps, deep archive inspection, and inbound duplicate email deduplication (`dedup.lua`), please refer to the dedicated **[Rspamd Security Guide (RSPAMD.md)](RSPAMD.md)**.
 
 ---
 

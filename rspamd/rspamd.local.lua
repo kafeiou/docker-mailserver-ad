@@ -4,5 +4,8 @@
 -- Rspamd 主行程啟動時會自動載入此檔案，在此載入 kafeiou.d 的客製過濾腳本。
 -- =========================================================================
 
+-- 載入進站重複郵件去重過濾器 (Prefilter)
+pcall(dofile, "/etc/rspamd/kafeiou.d/dedup.lua")
+
 -- 載入隔離重定向後處理過濾器 (Postfilter)
 pcall(dofile, "/etc/rspamd/kafeiou.d/quarantine_redirect.lua")

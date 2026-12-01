@@ -219,7 +219,62 @@ docker exec -it mailserver rspamc learn_spam /path/to/spam_mail.eml
 
 ---
 
-## ⚡ 6. Administrator Command Cheat Sheet
+## ♻️ 6. Inbound Email Deduplication (Message-ID Deduplication)
+
+This project includes a built-in **Inbound Duplicate Email Filter** (`/etc/rspamd/kafeiou.d/dedup.lua`) powered by an Rspamd Prefilter (`DEDUP_MESSAGE_ID`) and local Valkey (Port `6379`). It prevents duplicate emails in user inboxes caused by remote mail server retries or backup MX redeliveries.
+
+### ⚙️ How It Works & Guardrails
+- **Key Format & TTL**: Stores `dedup:<lowercase_recipient>:<Message-ID>` in Valkey (`SET ... NX EX 86400`), blocking duplicates for **24 hours (86400 seconds)** by default.
+- **Silent Discard (Zero-Bounce)**: When a duplicate is detected, Rspamd returns a Milter `discard` action—silently dropping the duplicate without sending a bounce while skipping further scans to save CPU/RAM.
+- **Built-in Safety Exclusions**:
+  - Skips **authenticated outbound users** (`task:get_user()`) and **local submissions** (no IP, `127.0.0.1`, `::1`) to protect internal system notifications and message recall fallback re-injections, while remaining compatible with LAN Mail Gateways / NAT relays.
+  - Skips messages **without a `Message-ID` header** (which Rspamd reports as `'undef'`), preventing false drops of device alert emails.
+  - Only runs for **single-recipient** deliveries (`#rcpts == 1`) to avoid cross-recipient interference.
+  - **Fail-Open**: If Valkey is unreachable or times out, emails are allowed through automatically so no mail is ever lost.
+
+### 🔍 How to Inspect & Debug
+This container runs **Valkey** on standard port **`6379`** (use `valkey-cli`, not `redis-cli -p 7379`):
+
+```bash
+# 1. List active deduplication keys (recommended: --scan does not block Valkey under heavy load)
+docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"
+
+# (Alternatively, for small test environments)
+docker exec -it mailserver valkey-cli keys "dedup:*"
+
+# 2. Check remaining TTL (in seconds) for a specific key
+docker exec -it mailserver valkey-cli TTL "dedup:<recipient>:<Message-ID>"
+
+# 3. Manually delete a key during testing to allow re-delivery
+docker exec -it mailserver valkey-cli DEL "dedup:<recipient>:<Message-ID>"
+
+# 4. Check Rspamd logs for discarded duplicates
+docker exec -it mailserver grep "Duplicate email discarded" /var/log/rspamd/rspamd.log
+```
+
+### 🔧 How to Disable or Customize
+
+#### Method A: Toggle the Lua Flag or Adjust TTL (Recommended)
+1. Edit `/etc/rspamd/kafeiou.d/dedup.lua` (persisted in the `/etc/rspamd` volume):
+   ```lua
+   local DEDUP_ENABLED = false  -- Set to false to completely disable deduplication
+   local DEDUP_TTL     = 86400  -- Or customize block window in seconds (e.g., 3600 = 1 hour)
+   ```
+2. Restart the Docker container to apply changes:
+   ```bash
+   docker restart mailserver
+   ```
+
+#### Method B: Disable at the Entry Point
+1. Comment out the loader line in `/etc/rspamd/rspamd.local.lua`:
+   ```lua
+   -- pcall(dofile, "/etc/rspamd/kafeiou.d/dedup.lua")
+   ```
+2. Run `docker restart mailserver` to restart the container and apply changes.
+
+---
+
+## ⚡ 7. Administrator Command Cheat Sheet
 
 | Task | Command |
 | :--- | :--- |
@@ -229,3 +284,4 @@ docker exec -it mailserver rspamc learn_spam /path/to/spam_mail.eml
 | **Tail Live Scan Logs** | `docker exec -it mailserver tail -f /var/log/rspamd/rspamd.log` |
 | **View Statistics Counters** | `docker exec -it mailserver rspamc stat` |
 | **Test Scan a Single EML File** | `docker exec -it mailserver rspamc symbols < /path/to/mail.eml` |
+| **Inspect Valkey Dedup Cache** | `docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"` |

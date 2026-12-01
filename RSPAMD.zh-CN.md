@@ -219,7 +219,62 @@ docker exec -it mailserver rspamc learn_spam /path/to/spam_mail.eml
 
 ---
 
-## ⚡ 6. 管理员常用运维指令速查表
+## ♻️ 6. 进站重复邮件去重机制（Message-ID Deduplication）
+
+本项目内置 **进站重复邮件去重过滤器**（`/etc/rspamd/kafeiou.d/dedup.lua`），通过 Rspamd Prefilter（`DEDUP_MESSAGE_ID`）与本地 Valkey（Port `6379`）防止外部邮件服务器异常重发或备用 MX 重复投递导致收件箱出现重复邮件。
+
+### ⚙️ 工作原理与安全防呆
+- **去重键值与时效**：以 `dedup:<收件人小写邮箱>:<Message-ID>` 写入 Valkey（使用 `SET ... NX EX 86400`），默认在 **24 小时（86400 秒）** 内拦截重复邮件。
+- **静默丢弃（零退信）**：命中重复时返回 Milter `discard`，直接静默丢弃且不向发件端发送退信通知，并跳过后续扫描以节省资源。
+- **多重防呆排除**：
+  - 自动排除**已认证内部员工外发**（`task:get_user()`）与**本机投递**（无 IP、`127.0.0.1`、`::1`），避免影响系统通知与邮件撤回防呆重投递，同时兼容前端局域网 Mail Gateway / NAT 转发进来的外部邮件。
+  - 自动排除**缺少 `Message-ID` 头部**（Rspamd 默认返回 `'undef'`）的邮件，避免误杀设备告警邮件。
+  - 仅在**单一收件人**时执行（`#rcpts == 1`），避免多人邮件互相干扰。
+  - **Fail-Open 保护**：若 Valkey 暂时断线或超时，自动放行邮件，绝不漏信。
+
+### 🔍 如何检查与排错
+本项目使用 **Valkey** 并监听标准端口 **`6379`**（命令为 `valkey-cli`，非 `redis-cli -p 7379`）：
+
+```bash
+# 1. 查询当前去重中的所有 Key（推荐使用 --scan，线上邮件量大时不阻塞 Valkey）
+docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"
+
+# （测试环境邮件量少时亦可使用 keys）
+docker exec -it mailserver valkey-cli keys "dedup:*"
+
+# 2. 查看某条记录的剩余拦截时间（单位：秒）
+docker exec -it mailserver valkey-cli TTL "dedup:<收件人邮箱>:<Message-ID>"
+
+# 3. 测试时手动删除单条记录（让同一封邮件可重新进站测试）
+docker exec -it mailserver valkey-cli DEL "dedup:<收件人邮箱>:<Message-ID>"
+
+# 4. 查看 Rspamd 重复邮件丢弃日志
+docker exec -it mailserver grep "Duplicate email discarded" /var/log/rspamd/rspamd.log
+```
+
+### 🔧 若不需要此功能，该如何关闭或调整？
+
+#### 方法 A：通过 Lua 开关关闭或调整时间（推荐）
+1. 编辑 `/etc/rspamd/kafeiou.d/dedup.lua`（位于容器挂载的 `/etc/rspamd` Volume 中）：
+   ```lua
+   local DEDUP_ENABLED = false  -- 改为 false 即可完全关闭去重
+   local DEDUP_TTL     = 86400  -- 或按需调整拦截秒数（例如 3600 = 1 小时）
+   ```
+2. 重新启动 Docker 容器使变更生效：
+   ```bash
+   docker restart mailserver
+   ```
+
+#### 方法 B：从启动加载点移除
+1. 编辑 `/etc/rspamd/rspamd.local.lua`，将加载行注释掉：
+   ```lua
+   -- pcall(dofile, "/etc/rspamd/kafeiou.d/dedup.lua")
+   ```
+2. 执行 `docker restart mailserver` 重新启动容器应用变更。
+
+---
+
+## ⚡ 7. 管理员常用运维指令速查表
 
 | 运维需求 | 终端执行指令 |
 | :--- | :--- |
@@ -229,3 +284,4 @@ docker exec -it mailserver rspamc learn_spam /path/to/spam_mail.eml
 | **实时查看 Rspamd 扫描日志** | `docker exec -it mailserver tail -f /var/log/rspamd/rspamd.log` |
 | **查看 Rspamd 统计计数器** | `docker exec -it mailserver rspamc stat` |
 | **手动扫描测试单封邮件** | `docker exec -it mailserver rspamc symbols < /path/to/mail.eml` |
+| **查询 Valkey 去重缓存列表** | `docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"` |

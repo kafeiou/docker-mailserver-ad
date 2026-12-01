@@ -221,7 +221,7 @@ docker run --name mailserver \
 ---
 
 ## 🛡️ Rspamd 邮件安全防护与 Web 控制台指南
-如需了解 Rspamd 垃圾邮件过滤、Web 控制台操作（`http://<IP>:11334`，默认密码 `kafeiou.pw`）、零退信隔离（`SPAM_EMAIL` 救援）、黑白名单名册与危险附件过滤，请参阅专属性的 **[Rspamd 防护指南 (RSPAMD.zh-CN.md)](RSPAMD.zh-CN.md)**。
+如需了解 Rspamd 垃圾邮件过滤、Web 控制台操作（`http://<IP>:11334`，默认密码 `kafeiou.pw`）、零退信隔离（`SPAM_EMAIL` 救援）、黑白名单名册、危险附件过滤与进站重复邮件去重（`dedup.lua`），请参阅专属性的 **[Rspamd 防护指南 (RSPAMD.zh-CN.md)](RSPAMD.zh-CN.md)**。
 
 ---
 

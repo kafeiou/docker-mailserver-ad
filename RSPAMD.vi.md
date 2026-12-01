@@ -217,7 +217,62 @@ docker exec -it mailserver rspamc learn_spam /path/to/spam_mail.eml
 
 ---
 
-## ⚡ 6. Bảng Tra Cứu Lệnh Quản Trị Nhanh
+## ♻️ 6. Cơ Chế Chống Trùng Lặp Email Đến (Message-ID Deduplication)
+
+Dự án tích hợp sẵn **Bộ lọc chống trùng lặp email đến** (`/etc/rspamd/kafeiou.d/dedup.lua`) dựa trên Rspamd Prefilter (`DEDUP_MESSAGE_ID`) và Valkey nội bộ (cổng `6379`), giúp ngăn chặn tình trạng hộp thư nhận nhiều bản sao do máy chủ gửi bên ngoài thử lại hoặc MX dự phòng gửi lặp.
+
+### ⚙️ Cơ Chế Hoạt Động & Phòng Ngừa Sai Sót
+- **Khóa lưu trữ & Thời hạn (TTL)**: Lưu khóa `dedup:<email_người_nhận_chữ_thường>:<Message-ID>` vào Valkey (`SET ... NX EX 86400`), mặc định chặn thư trùng trong **24 giờ (86400 giây)**.
+- **Hủy im lặng (Zero-Bounce)**: Khi phát hiện thư trùng, Rspamd trả về hành động Milter `discard` để loại bỏ im lặng mà không gửi thư báo lỗi (bounce), đồng thời bỏ qua các bước quét sau để tiết kiệm tài nguyên.
+- **Các quy tắc loại trừ an toàn**:
+  - Bỏ qua **người dùng nội bộ đã xác thực** (`task:get_user()`) và **thư gửi cục bộ** (không có IP, `127.0.0.1`, `::1`) để không ảnh hưởng đến thông báo hệ thống hay tính năng thu hồi email, nhưng vẫn tương thích với Mail Gateway / NAT trong mạng LAN.
+  - Bỏ qua email **không có tiêu đề `Message-ID`** (Rspamd trả về `'undef'`) để tránh xóa nhầm email cảnh báo thiết bị.
+  - Chỉ áp dụng cho thư **một người nhận** (`#rcpts == 1`).
+  - **Cơ chế Fail-Open**: Nếu Valkey tạm thời mất kết nối hoặc quá thời gian chờ, hệ thống tự động cho thư đi qua để đảm bảo không mất thư.
+
+### 🔍 Cách Kiểm Tra & Gỡ Lỗi
+Container sử dụng **Valkey** trên cổng mặc định **`6379`** (dùng `valkey-cli`, không dùng `redis-cli -p 7379`):
+
+```bash
+# 1. Xem danh sách các khóa đang chống trùng lặp (khuyên dùng --scan để không gây nghẽn Valkey)
+docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"
+
+# (Hoặc dùng keys trong môi trường thử nghiệm ít thư)
+docker exec -it mailserver valkey-cli keys "dedup:*"
+
+# 2. Xem thời gian chặn còn lại (giây) của một bản ghi
+docker exec -it mailserver valkey-cli TTL "dedup:<email_người_nhận>:<Message-ID>"
+
+# 3. Xóa thủ công một khóa khi kiểm thử để cho phép nhận lại thư
+docker exec -it mailserver valkey-cli DEL "dedup:<email_người_nhận>:<Message-ID>"
+
+# 4. Kiểm tra nhật ký các thư trùng bị Rspamd loại bỏ
+docker exec -it mailserver grep "Duplicate email discarded" /var/log/rspamd/rspamd.log
+```
+
+### 🔧 Cách Tắt Hoặc Tùy Chỉnh (Nếu Không Cần Dùng)
+
+#### Cách A: Tắt trực tiếp bằng công tắc trong tệp Lua (Khuyên dùng)
+1. Mở tệp `/etc/rspamd/kafeiou.d/dedup.lua` (nằm trong volume `/etc/rspamd`):
+   ```lua
+   local DEDUP_ENABLED = false  -- Đổi thành false để tắt hoàn toàn tính năng chống trùng lặp
+   local DEDUP_TTL     = 86400  -- Hoặc tùy chỉnh thời gian chặn (giây, ví dụ 3600 = 1 giờ)
+   ```
+2. Khởi động lại container Docker để áp dụng thay đổi:
+   ```bash
+   docker restart mailserver
+   ```
+
+#### Cách B: Gỡ khỏi điểm nạp khởi động
+1. Mở `/etc/rspamd/rspamd.local.lua` và chú thích (comment) dòng nạp tệp:
+   ```lua
+   -- pcall(dofile, "/etc/rspamd/kafeiou.d/dedup.lua")
+   ```
+2. Chạy `docker restart mailserver` để khởi động lại container và áp dụng thay đổi.
+
+---
+
+## ⚡ 7. Bảng Tra Cứu Lệnh Quản Trị Nhanh
 
 | Mục đích | Lệnh thực thi |
 | :--- | :--- |
@@ -227,3 +282,4 @@ docker exec -it mailserver rspamc learn_spam /path/to/spam_mail.eml
 | **Xem trực tiếp nhật ký quét Rspamd** | `docker exec -it mailserver tail -f /var/log/rspamd/rspamd.log` |
 | **Xem bộ đếm thống kê** | `docker exec -it mailserver rspamc stat` |
 | **Quét kiểm tra thử 1 tệp EML** | `docker exec -it mailserver rspamc symbols < /path/to/mail.eml` |
+| **Xem bộ nhớ đệm chống trùng lặp Valkey** | `docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"` |
