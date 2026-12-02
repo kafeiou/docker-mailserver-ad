@@ -234,10 +234,27 @@ fi
 
 
 if [ -d "/etc/dovecot/sieve/global" ]; then
+  # Volume 平滑升級：自動將舊版直接呼叫 send_delayed_vacation.py 切換為極速快篩 wrapper
+  if [ -f "/etc/dovecot/sieve/global/autoreply_handler.sieve" ] && grep -q 'send_delayed_vacation\.py' /etc/dovecot/sieve/global/autoreply_handler.sieve; then
+    sed -i 's/send_delayed_vacation\.py/send_delayed_vacation.sh/g' /etc/dovecot/sieve/global/autoreply_handler.sieve
+  fi
   for sf in /etc/dovecot/sieve/global/*.sieve; do
     [ -f "$sf" ] && (/usr/bin/sievec "$sf" 2>/dev/null || /usr/sbin/sievec "$sf" 2>/dev/null || true)
   done
   chown -R vmail:vmail /etc/dovecot/sieve
+fi
+
+# Volume 平滑升級：解除舊版 Postfix main.cf 中 default_destination_rate_delay 對內部 LMTP 的連帶限速
+if [ -f "/etc/postfix/main.cf" ]; then
+  if grep -qE '^default_destination_rate_delay\s*=' /etc/postfix/main.cf; then
+    sed -i 's/^default_destination_rate_delay\s*=/#default_destination_rate_delay =/' /etc/postfix/main.cf
+  fi
+  if ! grep -qE '^lmtp_destination_rate_delay\s*=' /etc/postfix/main.cf; then
+    echo "lmtp_destination_rate_delay = 0s" >> /etc/postfix/main.cf
+  fi
+  if ! grep -qE '^lmtp_destination_concurrency_limit\s*=' /etc/postfix/main.cf; then
+    echo "lmtp_destination_concurrency_limit = 20" >> /etc/postfix/main.cf
+  fi
 fi
 
 # 導出 Ollama 與時區設定供 Sieve 外部腳本讀取（Dovecot sieve_extprograms 預設隔離環境變數）
@@ -320,7 +337,10 @@ elif [ -n "$TZ" ]; then
 fi
 chown clamupdate:clamupdate /var/lib/clamav
 chmod 755 /var/lib/clamav
+mkdir -p /var/log/clamav
+chown clamupdate:clamupdate /var/log/clamav
 sudo mkdir -p /run/clamd.scan
 sudo chown clamscan:clamscan /run/clamd.scan
-freshclam
+# 背景執行 freshclam 更新病毒碼，避免對外網路異常或鏡像逾時卡住郵件伺服器啟動
+freshclam > /var/log/clamav/freshclam_boot.log 2>&1 &
 /usr/bin/supervisord -c /etc/supervisord.conf

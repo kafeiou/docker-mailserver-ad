@@ -176,6 +176,31 @@ This system **enables a 50GB storage quota by default** without requiring any en
 
 ---
 
+#### ↩️ Enterprise Two-Tier Message Recall Guide
+This system **enables Message Recall out-of-the-box** using native Postfix/Dovecot mechanisms (**no LLM / Ollama required**) with automatic multi-language recall status reports:
+
+1. **How Users Trigger Recall**:
+   - **Microsoft Outlook Desktop**: Open the sent email in **Sent Items** and click the native **"Recall This Message"** button (supports `Recall:`, `收回:`, `撤回:`, `回收:`).
+   - **Mobile / Webmail / Thunderbird / Any Client**: Open the email in **Sent Items**, click **Reply / Reply All**, prepend **`#recall`** to the subject line, and send.
+
+2. **Two-Tier Architecture & Default Windows**:
+   - **Layer 1 (Outbound Delay Buffer — Default `10` seconds)**: Authenticated outbound emails (Port 465/587) are briefly held in the Postfix Hold queue for 10 seconds. Recalling within this window **deletes the message before it ever leaves the server—even for external recipients (e.g., Gmail, customers)**.
+   - **Layer 2 (Internal Mailbox Force-Expunge — Default `2` hours)**: Once delivered to internal domain mailboxes, messages can still be forcibly expunged within 2 hours (**regardless of whether they are read or unread**). External recall notices are silently intercepted so external parties never receive awkward recall emails.
+
+3. **How to Customize Timing or Disable (Hot-Reload, No Container Restart)**:
+   Edit `/etc/dovecot/recall.env` (persisted in the `mailserver_dovecot` volume):
+   ```bash
+   docker exec -it mailserver vi /etc/dovecot/recall.env
+   ```
+   ```env
+   ENABLE_RECALL="yes"       # Set to "no" to completely disable recall and outbound delay
+   RECALL_DELAY_SECONDS=10   # Layer 1 outbound buffer in seconds (set to 0 for zero delay)
+   RECALL_MAX_HOURS=2        # Layer 2 internal mailbox recall window in hours
+   ```
+   The background daemon (`delayed_queue_daemon.py`) automatically monitors and applies changes in real time.
+
+---
+
 ### Option 3: Docker CLI Command
 
 1. Create named volumes:

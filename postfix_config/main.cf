@@ -786,10 +786,13 @@ smtp_tls_protocols = !SSLv2, !SSLv3, !TLSv1, !TLSv1.1
 
 
 ##
-## 效能調教與平滑發信流控 (Smooth Outbound Pacing)
+## 效能調教與平滑發信流控 (Smooth Outbound Pacing & Fast Internal LMTP)
 ##
-default_destination_rate_delay = 3s
+# 僅對外寄 SMTP 啟用 3 秒平滑限速（防止被外部大廠封鎖），內部 LMTP 全速投遞
+#default_destination_rate_delay = 3s
 smtp_destination_rate_delay = 3s
+lmtp_destination_rate_delay = 0s
+lmtp_destination_concurrency_limit = 20
 default_destination_concurrency_limit = 5
 smtp_destination_concurrency_limit = 5
 #default_process_limit = 150

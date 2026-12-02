@@ -176,6 +176,31 @@ Hệ thống **mặc định luôn kích hoạt hạn ngạch dung lượng 50GB
 
 ---
 
+#### ↩️ Hướng Dẫn Thu Hồi Email Hai Tầng (Two-Tier Message Recall)
+Hệ thống **mặc định bật tính năng thu hồi email** bằng cơ chế Postfix/Dovecot gốc (**không cần cài đặt LLM / Ollama vẫn hoạt động đầy đủ**) và tự động gửi báo cáo kết quả thu hồi đa ngôn ngữ:
+
+1. **Cách người dùng kích hoạt thu hồi**:
+   - **Microsoft Outlook (Desktop)**: Mở thư đã gửi trong mục **Sent Items** và nhấn nút **"Recall This Message"** gốc (hỗ trợ `Recall:`, `收回:`, `撤回:`, `回收:`).
+   - **Điện thoại / Webmail / Thunderbird / Ứng dụng khác**: Mở thư trong **Sent Items**, chọn **Trả lời / Trả lời tất cả**, thêm tiền tố **`#recall`** vào đầu tiêu đề rồi gửi đi.
+
+2. **Cơ chế hai tầng & Thời gian mặc định**:
+   - **Tầng 1 (Bộ đệm gửi đi — Mặc định `10` giây)**: Thư gửi đi qua cổng 465/587 sẽ tạm giữ 10 giây trong hàng đợi Postfix Hold. Thu hồi trong khoảng thời gian này sẽ **xóa thư trước khi rời máy chủ — kể cả với người nhận bên ngoài (Gmail, khách hàng)**.
+   - **Tầng 2 (Xóa cưỡng bức hộp thư nội bộ — Mặc định `2` giờ)**: Sau khi thư đã vào hộp thư đồng nghiệp cùng tên miền, hệ thống vẫn có thể xóa cưỡng bức trong vòng 2 giờ (**bất kể đã đọc hay chưa đọc**). Yêu cầu thu hồi gửi ra bên ngoài sẽ bị chặn im lặng để tránh gây khó xử.
+
+3. **Cách điều chỉnh thời gian hoặc tắt (Tự động áp dụng, không cần khởi động lại container)**:
+   Chỉnh sửa tệp `/etc/dovecot/recall.env` (lưu trong volume `mailserver_dovecot`):
+   ```bash
+   docker exec -it mailserver vi /etc/dovecot/recall.env
+   ```
+   ```env
+   ENABLE_RECALL="yes"       # Đổi thành "no" để tắt hoàn toàn thu hồi và độ trễ gửi đi
+   RECALL_DELAY_SECONDS=10   # Thời gian giữ thư tầng 1 tính bằng giây (đặt 0 để gửi ngay)
+   RECALL_MAX_HOURS=2        # Giới hạn thời gian thu hồi hộp thư nội bộ tầng 2 (giờ)
+   ```
+   Tiến trình nền (`delayed_queue_daemon.py`) sẽ tự động theo dõi và áp dụng thay đổi ngay lập tức.
+
+---
+
 ### Cách 3: Sử dụng lệnh Docker CLI
 
 1. Tạo các Volume lưu trữ:

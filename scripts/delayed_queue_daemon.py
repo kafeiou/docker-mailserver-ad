@@ -248,13 +248,47 @@ def is_recall_message(qid: str, run_cmd: Optional[Callable] = None) -> bool:
     return False
 
 
-def process_hold_queue(delay_seconds: int, enabled: bool, now_ts: Optional[float] = None, run_cmd: Optional[Callable] = None) -> int:
+HOLD_QUEUE_DIR = os.environ.get("POSTFIX_HOLD_DIR", "/var/spool/postfix/hold")
+
+# 快取已確認非收回指令的 queue_id，避免在延遲期間每秒重複呼叫 postcat -q -h
+_NON_RECALL_QID_CACHE = set()
+
+
+def is_hold_dir_empty(hold_dir: str = HOLD_QUEUE_DIR) -> bool:
+    """
+    零子行程快速檢查 /var/spool/postfix/hold 是否為空：
+    - 目錄存在且完全無檔案時回傳 True（跳過每秒 fork postqueue -j）
+    - 若目錄不存在或權限不足，回傳 False 以退回 postqueue -j 查詢
+    """
+    try:
+        if os.path.isdir(hold_dir):
+            with os.scandir(hold_dir) as it:
+                return next(it, None) is None
+    except OSError:
+        pass
+    return False
+
+
+def process_hold_queue(
+    delay_seconds: int,
+    enabled: bool,
+    now_ts: Optional[float] = None,
+    run_cmd: Optional[Callable] = None,
+    hold_dir: Optional[str] = None,
+) -> int:
     """
     掃描 Hold 佇列並放行到期的信件：
+    - 若 Hold 目錄為空（實際運行模式），零子行程直接返回 0。
     - 若信件為收回指令 (#recall, Recall: 等)，享受 0 秒即刻穿透放行 (Fast-Pass)。
-    - 一般信件則等待滿 delay_seconds (預設 10 秒) 後放行。
+    - 一般信件則等待滿 delay_seconds (預設 10 秒) 後放行，並快取 postcat 結果避免重複掃描。
     回傳放行（release）的郵件數量。
     """
+    # 若未傳入測試 mock 且明確（或預設）檢查實體 Hold 目錄為空，直接跳過 postqueue -j
+    effective_hold_dir = HOLD_QUEUE_DIR if (hold_dir is None and run_cmd is None) else hold_dir
+    if effective_hold_dir and is_hold_dir_empty(effective_hold_dir):
+        _NON_RECALL_QID_CACHE.clear()
+        return 0
+
     cmd_exec = run_cmd or subprocess.run
     postsuper_bin = get_bin_path("postsuper")
     postqueue_bin = get_bin_path("postqueue")
@@ -262,13 +296,23 @@ def process_hold_queue(delay_seconds: int, enabled: bool, now_ts: Optional[float
     released_count = 0
 
     hold_msgs = get_queued_hold_messages(run_cmd=cmd_exec)
+    active_qids = set()
+
     for msg in hold_msgs:
         qid = msg.get("queue_id")
+        if not qid:
+            continue
+        active_qids.add(qid)
         arrival_ts = msg.get("arrival_time", current_time)
         age = current_time - arrival_ts
 
-        # 檢查是否為收回指令信 (若是則享有 0 秒直通放行特權)
-        is_recall = is_recall_message(qid, run_cmd=cmd_exec)
+        # 檢查是否為收回指令信（已確認為一般信件者直接命中快取，不再重複呼叫 postcat）
+        if qid in _NON_RECALL_QID_CACHE:
+            is_recall = False
+        else:
+            is_recall = is_recall_message(qid, run_cmd=cmd_exec)
+            if not is_recall:
+                _NON_RECALL_QID_CACHE.add(qid)
 
         # 若未啟用收回，或延遲秒數為 0，或為收回信 (0s 穿透)，或已達留置秒數
         if not enabled or delay_seconds <= 0 or is_recall or age >= delay_seconds:
@@ -277,6 +321,7 @@ def process_hold_queue(delay_seconds: int, enabled: bool, now_ts: Optional[float
                 res = cmd_exec(cmd, capture_output=True, text=True, check=False)
                 if res.returncode == 0:
                     released_count += 1
+                    _NON_RECALL_QID_CACHE.discard(qid)
                     # 立即透過 postqueue -i 喚醒 qmgr 排程即刻派送，終結預設 300 秒之 deferred 延遲
                     cmd_exec([postqueue_bin, "-i", qid], capture_output=True, text=True, check=False)
                     if is_recall:
@@ -287,6 +332,10 @@ def process_hold_queue(delay_seconds: int, enabled: bool, now_ts: Optional[float
                     log(f"Failed to release {qid}: {res.stderr.strip()}", syslog.LOG_WARNING)
             except Exception as e:
                 log(f"Exception releasing {qid}: {e}", syslog.LOG_ERR)
+
+    # 清理已離開 Hold 佇列的 QID 快取，避免記憶體累積
+    if _NON_RECALL_QID_CACHE:
+        _NON_RECALL_QID_CACHE.intersection_update(active_qids)
 
     # 若本輪有釋放任何信件，執行 postqueue -f 確保所有釋放信件立即觸發派送
     if released_count > 0:

@@ -111,5 +111,5 @@ if not anyof (
     header :matches "Auto-Submitted" ["auto-generated", "auto-replied"],
     header :contains "Content-Type" "multipart/report"
 ) {
-    pipe :copy "send_delayed_vacation.py";
+    pipe :copy "send_delayed_vacation.sh";
 }

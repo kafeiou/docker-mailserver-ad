@@ -184,6 +184,61 @@ class TestDelayedQueueDaemon(unittest.TestCase):
         # 即使只進佇列 2 秒，也必須被立即放行
         self.assertEqual(released, 1)
 
+    def test_empty_hold_dir_skips_postqueue(self):
+        """測試空 Hold 目錄時零子行程跳過，不呼叫 postqueue -j"""
+        mock_cmd = MagicMock()
+        released = delayed_queue_daemon.process_hold_queue(
+            delay_seconds=10,
+            enabled=True,
+            now_ts=1000.0,
+            run_cmd=mock_cmd,
+            hold_dir=self.tmp_dir.name,  # 空目錄
+        )
+        self.assertEqual(released, 0)
+        mock_cmd.assert_not_called()
+
+    def test_postcat_non_recall_cache(self):
+        """測試一般信件在 Hold 等待期間命中快取，不每秒重複呼叫 postcat"""
+        delayed_queue_daemon._NON_RECALL_QID_CACHE.clear()
+        postcat_calls = []
+
+        mock_queue = json.dumps({
+            "queue_name": "hold",
+            "queue_id": "MSG_NORMAL_CACHE",
+            "arrival_time": 995.0,
+            "sender": "alice@smile.taipei"
+        })
+
+        def mock_cmd(cmd, **kwargs):
+            cmd_base = os.path.basename(cmd[0])
+            if cmd_base == "postqueue" and cmd[1] == "-j":
+                return MagicMock(returncode=0, stdout=mock_queue, stderr="")
+            elif cmd_base == "postcat":
+                postcat_calls.append(cmd[-1])
+                return MagicMock(returncode=0, stdout="Subject: 專案進度報告\n", stderr="")
+            elif cmd_base == "postsuper" and cmd[1] == "-H":
+                return MagicMock(returncode=0, stdout="", stderr="")
+            elif cmd_base == "postqueue":
+                return MagicMock(returncode=0, stdout="", stderr="")
+            return MagicMock(returncode=1, stdout="", stderr="")
+
+        # 第 1 次（5s < 10s）：呼叫一次 postcat 並寫入快取
+        r1 = delayed_queue_daemon.process_hold_queue(delay_seconds=10, enabled=True, now_ts=1000.0, run_cmd=mock_cmd)
+        self.assertEqual(r1, 0)
+        self.assertEqual(len(postcat_calls), 1)
+        self.assertIn("MSG_NORMAL_CACHE", delayed_queue_daemon._NON_RECALL_QID_CACHE)
+
+        # 第 2 次（7s < 10s）：命中快取，不再呼叫 postcat
+        r2 = delayed_queue_daemon.process_hold_queue(delay_seconds=10, enabled=True, now_ts=1002.0, run_cmd=mock_cmd)
+        self.assertEqual(r2, 0)
+        self.assertEqual(len(postcat_calls), 1)
+
+        # 第 3 次（12s >= 10s）：到期釋放並清除快取，仍未重複呼叫 postcat
+        r3 = delayed_queue_daemon.process_hold_queue(delay_seconds=10, enabled=True, now_ts=1007.0, run_cmd=mock_cmd)
+        self.assertEqual(r3, 1)
+        self.assertEqual(len(postcat_calls), 1)
+        self.assertNotIn("MSG_NORMAL_CACHE", delayed_queue_daemon._NON_RECALL_QID_CACHE)
+
 
 class TestHandleRecall(unittest.TestCase):
     """測試第二層收回核心與 Sieve 處理腳本 (handle_recall.py)"""

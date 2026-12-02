@@ -176,6 +176,31 @@ docker compose up -d
 
 ---
 
+#### ↩️ 企業級雙層郵件收回指南 (Two-Tier Message Recall)
+本系統**預設啟用郵件收回功能**（純系統原生機制，**無需配置 LLM / Ollama 即可完整使用**），支援雙層攔截並於收回後自動回傳狀態報表：
+
+1. **使用者如何發起收回**：
+   - **Outlook 桌面版**：直接在「寄件備份」開啟已寄郵件，點擊原生 **「收回這封郵件 (Recall This Message)」** 即可（支援 `Recall:`、`收回:`、`撤回:`、`回收:`）。
+   - **手機 / Webmail / Thunderbird 等任意用戶端**：在「寄件備份」開啟原信件並點選「全部回覆 / 回覆」，於**主旨最前方加上 `#recall`** 後寄出即可觸發。
+
+2. **雙層保護與預設時效**：
+   - **第一層（出站緩衝攔截，預設 `10` 秒）**：經 Port 465/587 寄出的信件會先於 Postfix Hold 佇列暫留 10 秒；於此期間內收回，**連寄往外部（如 Gmail、客戶端）的郵件都能直接抹除，對方完全收不到**。
+   - **第二層（內部信箱強制抹除，預設 `2` 小時）**：信件已進入同網域同事信箱後，在 2 小時內（**無論已讀或未讀**）皆可強制從對方信箱抹除；若含外部收件人，收回請求會被自動攔截不出站，避免外部收到尷尬的收回通知。
+
+3. **如何調整時間或關閉（免重啟容器，熱生效）**：
+   直接編輯 `/etc/dovecot/recall.env`（位於持久化 `mailserver_dovecot` Volume 中）：
+   ```bash
+   docker exec -it mailserver vi /etc/dovecot/recall.env
+   ```
+   ```env
+   ENABLE_RECALL="yes"       # 改為 "no" 可完全關閉收回與出站延遲
+   RECALL_DELAY_SECONDS=10   # 第一層出站緩衝秒數（設為 0 則 0 延遲立即寄出）
+   RECALL_MAX_HOURS=2        # 第二層內部信箱可收回的時數上限
+   ```
+   背景精靈（`delayed_queue_daemon.py`）會自動動態偵測設定變更並即時套用。
+
+---
+
 ### 方式三：使用 Docker CLI 指令
 
 1. 建立持久化 Volumes：

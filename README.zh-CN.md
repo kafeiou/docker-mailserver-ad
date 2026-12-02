@@ -176,6 +176,31 @@ docker compose up -d
 
 ---
 
+#### ↩️ 企业级双层邮件撤回指南 (Two-Tier Message Recall)
+本系统**默认启用邮件撤回功能**（纯系统原生机制，**无需配置 LLM / Ollama 即可完整使用**），支持双层拦截并于撤回后自动回传状态报表：
+
+1. **用户如何发起撤回**：
+   - **Outlook 桌面版**：直接在“已发送邮件”打开原邮件，点击原生 **“撤回该邮件 (Recall This Message)”** 即可（支持 `Recall:`、`撤回:`、`收回:`、`回收:`）。
+   - **手机 / Webmail / Thunderbird 等任意客户端**：在“已发送邮件”打开原邮件并点击“全部回复 / 回复”，于**主题最前方加上 `#recall`** 后发送即可触发。
+
+2. **双层保护与默认时效**：
+   - **第一层（出站缓冲拦截，默认 `10` 秒）**：经 Port 465/587 发出的邮件会先在 Postfix Hold 队列暂留 10 秒；在此期间内撤回，**连发往外部（如 Gmail、客户）的邮件都能直接抹除，对方完全收不到**。
+   - **第二层（内部邮箱强制抹除，默认 `2` 小时）**：邮件已进入同域同事邮箱后，在 2 小时内（**无论已读或未读**）皆可强制从对方邮箱抹除；若含外部收件人，撤回请求会被自动拦截不出站，避免外部收到尴尬的撤回通知。
+
+3. **如何调整时间或关闭（免重启容器，热生效）**：
+   直接编辑 `/etc/dovecot/recall.env`（位于持久化 `mailserver_dovecot` Volume 中）：
+   ```bash
+   docker exec -it mailserver vi /etc/dovecot/recall.env
+   ```
+   ```env
+   ENABLE_RECALL="yes"       # 改为 "no" 可完全关闭撤回与出站延迟
+   RECALL_DELAY_SECONDS=10   # 第一层出站缓冲秒数（设为 0 则 0 延迟立即发出）
+   RECALL_MAX_HOURS=2        # 第二层内部邮箱可撤回的小时数上限
+   ```
+   后台守护进程（`delayed_queue_daemon.py`）会自动动态监测配置变更并实时生效。
+
+---
+
 ### 方式三：使用 Docker CLI 命令
 
 1. 创建持久化 Volumes：
