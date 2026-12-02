@@ -11,6 +11,7 @@
 - **Kho lưu trữ GitHub**: [https://github.com/kafeiou/docker-mailserver-ad](https://github.com/kafeiou/docker-mailserver-ad)
 - **Công cụ tạo cấu hình trực tuyến**: [https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html](https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html)
 - **Kiến trúc hệ thống & Hướng dẫn kỹ thuật**: [ARCHITECTURE.vi.md](ARCHITECTURE.vi.md) | [Xem biểu đồ tương tác trực tuyến](https://kafeiou.github.io/docker-mailserver-ad/architecture.html)
+- **Bản Độc Lập Không Cần AD (Tích hợp LLDAP Web UI)**: [standalone-ldap/README.vi.md](standalone-ldap/README.vi.md)
 
 ---
 

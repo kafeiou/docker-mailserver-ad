@@ -11,6 +11,7 @@
 - **GitHub 项目库**: [https://github.com/kafeiou/docker-mailserver-ad](https://github.com/kafeiou/docker-mailserver-ad)
 - **在线配置生成器**: [https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html](https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html)
 - **系统架构与运维指南**: [ARCHITECTURE.zh-CN.md](ARCHITECTURE.zh-CN.md) | [在线互动架构图](https://kafeiou.github.io/docker-mailserver-ad/architecture.html)
+- **无 AD 独立部署版（内置 LLDAP Web 账号管理）**: [standalone-ldap/README.zh-CN.md](standalone-ldap/README.zh-CN.md)
 
 ---
 

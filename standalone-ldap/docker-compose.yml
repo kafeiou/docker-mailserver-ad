@@ -1,0 +1,79 @@
+# ==============================================================================
+# Standalone MailServer + LLDAP (No Active Directory Required)
+# ==============================================================================
+# Quick Start:
+#   1. cp .env.example .env
+#   2. Edit .env (domain, admin password, and LLDAP secrets)
+#   3. docker compose up -d
+#   4. Open http://<SERVER_IP>:17170 (login with LDAP_ADMIN_USER / LDAP_ADMIN_PASSWORD)
+#      to create mail accounts and the SPAM_EMAIL quarantine mailbox.
+#
+# Full guide: README.md / README.zh-TW.md / README.zh-CN.md / README.vi.md
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  lldap:
+    image: lldap/lldap:stable
+    container_name: lldap
+    restart: always
+    ports:
+      # Bind LDAP strictly to localhost so port 389 is never exposed publicly
+      - "127.0.0.1:389:3890"
+      # LLDAP Web UI for account & password management (restrict via firewall/VPN in production)
+      - "17170:17170"
+    environment:
+      - UID=1000
+      - GID=1000
+      - TZ=${TZ:-Asia/Taipei}
+      - LLDAP_JWT_SECRET=${LLDAP_JWT_SECRET:?Set LLDAP_JWT_SECRET in .env}
+      - LLDAP_KEY_SEED=${LLDAP_KEY_SEED:?Set LLDAP_KEY_SEED in .env}
+      - LLDAP_LDAP_BASE_DN=${LDAP_BASE_DN:-dc=test,dc=com}
+      - LLDAP_LDAP_USER_DN=${LDAP_ADMIN_USER:-admin}
+      - LLDAP_LDAP_USER_PASS=${LDAP_ADMIN_PASSWORD:?Set LDAP_ADMIN_PASSWORD in .env}
+    volumes:
+      - lldap_data:/data
+
+  mailserver:
+    image: kafeiou/docker-mailserver-ad:latest
+    container_name: mailserver
+    restart: always
+    network_mode: host
+    depends_on:
+      - lldap
+    environment:
+      - DOMAIN_NAME=${DOMAIN_NAME:-test.com}
+      - HOST_NAME=${HOST_NAME:-mail.test.com}
+      # Connects to the bundled lldap container via localhost:389
+      - HOST_IP=127.0.0.1
+      - SEARCH_BASE=${LDAP_BASE_DN:-dc=test,dc=com}
+      - BIND_DN=uid=${LDAP_ADMIN_USER:-admin},ou=people,${LDAP_BASE_DN:-dc=test,dc=com}
+      - BIND_PW=${LDAP_ADMIN_PASSWORD:?Set LDAP_ADMIN_PASSWORD in .env}
+      - TZ=${TZ:-Asia/Taipei}
+      - SPAM_EMAIL=${SPAM_EMAIL:-spam@test.com}
+      # Optional: uncomment to enable Ollama AI natural-language out-of-office assistant
+      # - OLLAMA_HOST=http://192.168.1.100:11434
+      # - OLLAMA_MODEL=qwen2.5:7b
+      # - OLLAMA_TIMEOUT=180
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt
+      - mailserver_vmail:/home/vmail
+      - mailserver_opendkim:/etc/opendkim
+      - mailserver_postfix:/etc/postfix
+      - mailserver_dovecot:/etc/dovecot
+      - mailserver_welcome:/etc/dovecot/welcome_templates
+      - mailserver_rspamd_conf:/etc/rspamd
+      - mailserver_rspamd_var:/var/lib/rspamd
+      - mailserver_log:/var/log
+
+volumes:
+  lldap_data:
+  mailserver_vmail:
+  mailserver_opendkim:
+  mailserver_postfix:
+  mailserver_dovecot:
+  mailserver_welcome:
+  mailserver_rspamd_conf:
+  mailserver_rspamd_var:
+  mailserver_log:

@@ -11,6 +11,7 @@ A full-featured Postfix Mail Server container with Active Directory (LDAP) backe
 - **GitHub Repository**: [https://github.com/kafeiou/docker-mailserver-ad](https://github.com/kafeiou/docker-mailserver-ad)
 - **Online Config Generator**: [https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html](https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html)
 - **System Architecture & Technical Guide**: [ARCHITECTURE.md](ARCHITECTURE.md) | [Online Interactive Guide](https://kafeiou.github.io/docker-mailserver-ad/architecture.html)
+- **Standalone Mode (No AD / Built-in LLDAP Web UI)**: [standalone-ldap/README.md](standalone-ldap/README.md)
 
 ---
 
