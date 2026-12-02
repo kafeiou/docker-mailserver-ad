@@ -17,7 +17,7 @@
 
 ## 🚀 主要特性
 - **账号与邮箱可独立分离**：登录账号名称必须为纯账号/工号（`sAMAccountName` / `uid`，例如：账号 `520001`，邮箱 `william@smile.taipei`），严格禁止使用含 `@域名` 或 Email 地址登录。
-- **Active Directory / OpenLDAP 认证**：默认采用标准 Port 389，支持配置 `ENABLE_LDAPS=true` 切换为 Port 636 (LDAPS TLS 加密)，兼容 Windows Server 2008R2~2025、NethServer 8、群晖 AD 与 OpenLDAP。
+- **Active Directory / OpenLDAP 认证**：默认采用标准 Port 389，支持配置 `ENABLE_LDAPS=true` 切换为 Port 636 (LDAPS TLS 加密)，兼容 Windows Server 2008R2~2025、NethServer 8+、群晖 AD 与 OpenLDAP。若没有 Microsoft Active Directory 服务器，建议可安装 **[NethServer 8（或以上版本）](https://www.nethserver.org/)** 替代（或使用 [standalone-ldap/](standalone-ldap/README.zh-CN.md)）。
 - **Postfix 邮件传输代理 (MTA)**。
 - **Dovecot IMAP / POP3 / LMTP 服务器**。
 - **Email 驱动智能自动回复 (Auto-Reply / Vacation)**：支持通过传统邮件指令或局域网独立 GPU Ollama 本地端 AI 口语设置休假/销假（支持简中、繁中、越文、英文），无 Webmail 亦可轻松使用。
