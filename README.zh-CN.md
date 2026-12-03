@@ -11,6 +11,7 @@
 - **GitHub 项目库**: [https://github.com/kafeiou/docker-mailserver-ad](https://github.com/kafeiou/docker-mailserver-ad)
 - **在线配置生成器**: [https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html](https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html)
 - **系统架构与运维指南**: [ARCHITECTURE.zh-CN.md](ARCHITECTURE.zh-CN.md) | [在线互动架构图](https://kafeiou.github.io/docker-mailserver-ad/architecture.html)
+- **Rspamd 安全防护与 Web 控制台指南**: [RSPAMD.zh-CN.md](RSPAMD.zh-CN.md) | [在线互动指南](https://kafeiou.github.io/docker-mailserver-ad/rspamd.html)
 - **无 AD 独立部署版（内置 LLDAP Web 账号管理）**: [standalone-ldap/README.zh-CN.md](standalone-ldap/README.zh-CN.md)
 
 ---
@@ -105,22 +106,6 @@ volumes:
 ```bash
 docker compose up -d
 ```
-
----
-
-## 🛡️ Rspamd 邮件安全防护与 Web 控制台指南
-如需了解 Rspamd 垃圾邮件过滤、Web 控制台操作（`http://<IP>:11334`，默认密码 `kafeiou.pw`）、零退信隔离（`SPAM_EMAIL` 救援）、黑白名单名册、危险附件过滤与进站重复邮件去重（`dedup.lua`），请参阅专属性的 **[Rspamd 防护指南 (RSPAMD.zh-CN.md)](RSPAMD.zh-CN.md)**。
-
----
-
-## 🏛️ 深度系统架构与技术运维指南
-如需深入了解 Active Directory 整合细节、邮件安全过滤流程图与 DKIM/Let's Encrypt 配置手册，请参阅专属的 **[系统架构指南 (ARCHITECTURE.zh-CN.md)](ARCHITECTURE.zh-CN.md)**：
-- **Active Directory LDAP 配置规范**：账号小写规范、`mail` 属性、`ALIASES` 组别名、`local_only` 限制。
-- **邮件过滤与安全管道**：Postfix + Rspamd + ClamAV + OpenDKIM 处理流程。
-- **SSL/TLS 证书架构**：测试自签证书自动补位机制 (`make_fake_cert.sh`) 与宿主机 Certbot DNS-01 申请教学。
-- **DKIM & SPF 配置指南**：OpenDKIM 启用、`getOpenDKIM.sh` 批量多域名密钥生成、DNS TXT 记录模板。
-- **进阶功能操作手册**：Ollama AI 模型切换与自动回复、双层邮件撤回（免 LLM、`recall.env`）、首次登录 8 国母语欢迎信（AD `preferredLanguage`）、50GB 配额调整（`90-quota.conf`）。
-- **排错、性能调优与 Fail2ban 实务**。
 
 ---
 

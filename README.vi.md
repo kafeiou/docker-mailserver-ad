@@ -11,6 +11,7 @@
 - **Kho lưu trữ GitHub**: [https://github.com/kafeiou/docker-mailserver-ad](https://github.com/kafeiou/docker-mailserver-ad)
 - **Công cụ tạo cấu hình trực tuyến**: [https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html](https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html)
 - **Kiến trúc hệ thống & Hướng dẫn kỹ thuật**: [ARCHITECTURE.vi.md](ARCHITECTURE.vi.md) | [Xem biểu đồ tương tác trực tuyến](https://kafeiou.github.io/docker-mailserver-ad/architecture.html)
+- **Hướng dẫn Bảo mật Rspamd & Web UI**: [RSPAMD.vi.md](RSPAMD.vi.md) | [Hướng dẫn trực tuyến](https://kafeiou.github.io/docker-mailserver-ad/rspamd.html)
 - **Bản Độc Lập Không Cần AD (Tích hợp LLDAP Web UI)**: [standalone-ldap/README.vi.md](standalone-ldap/README.vi.md)
 
 ---
@@ -105,22 +106,6 @@ volumes:
 ```bash
 docker compose up -d
 ```
-
----
-
-## 🛡️ Hướng Dẫn Bảo Mật Rspamd & Web UI
-Để biết chi tiết về lọc thư rác Rspamd, quản trị Web UI (`http://<IP>:11334`, mật khẩu mặc định: `kafeiou.pw`), cách ly Zero-Bounce (`SPAM_EMAIL`), danh sách trắng/đen, quét tệp đính kèm nén và chống trùng lặp email đến (`dedup.lua`), vui lòng xem **[Hướng dẫn Rspamd (RSPAMD.vi.md)](RSPAMD.vi.md)**.
-
----
-
-## 🏛️ Kiến Trúc Hệ Thống & Hướng Dẫn Kỹ Thuật
-Để tìm hiểu sâu về tích hợp Active Directory, quy trình lọc thư và thiết lập DKIM/Let's Encrypt, vui lòng tham khảo **[Hướng dẫn Kiến trúc Hệ thống (ARCHITECTURE.vi.md)](ARCHITECTURE.vi.md)**:
-- **Quy tắc cấu hình Active Directory**: Quy tắc chữ thường, thuộc tính `mail`, bí danh `ALIASES`, giới hạn `local_only`.
-- **Quy trình lọc thư & Bảo mật**: Luồng xử lý Postfix + Rspamd + ClamAV + OpenDKIM.
-- **Kiến trúc chứng chỉ SSL/TLS**: Cơ chế tự tạo chứng chỉ tự ký (`make_fake_cert.sh`) và hướng dẫn Certbot DNS-01 trên Host.
-- **Hướng dẫn DKIM & SPF**: Kích hoạt OpenDKIM, tạo khóa hàng loạt với `getOpenDKIM.sh`, bản ghi mẫu DNS TXT.
-- **Hướng dẫn tính năng nâng cao**: Thay đổi mô hình AI Ollama, thu hồi email hai tầng (không cần LLM, `recall.env`), thư chào mừng 8 ngôn ngữ (`preferredLanguage`), tùy chỉnh hạn ngạch 50GB (`90-quota.conf`).
-- **Chẩn đoán, tối ưu hiệu năng & Fail2ban**.
 
 ---
 

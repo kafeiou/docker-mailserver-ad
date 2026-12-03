@@ -11,6 +11,7 @@ A full-featured Postfix Mail Server container with Active Directory (LDAP) backe
 - **GitHub Repository**: [https://github.com/kafeiou/docker-mailserver-ad](https://github.com/kafeiou/docker-mailserver-ad)
 - **Online Config Generator**: [https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html](https://kafeiou.github.io/docker-mailserver-ad/genLaunchCommand.html)
 - **System Architecture & Technical Guide**: [ARCHITECTURE.md](ARCHITECTURE.md) | [Online Interactive Guide](https://kafeiou.github.io/docker-mailserver-ad/architecture.html)
+- **Rspamd Security & Web Management Guide**: [RSPAMD.md](RSPAMD.md) | [Online Interactive Guide](https://kafeiou.github.io/docker-mailserver-ad/rspamd.html)
 - **Standalone Mode (No AD / Built-in LLDAP Web UI)**: [standalone-ldap/README.md](standalone-ldap/README.md)
 
 ---
@@ -105,22 +106,6 @@ volumes:
 ```bash
 docker compose up -d
 ```
-
----
-
-## 🛡️ Rspamd Security & Web Management Guide
-For detailed instructions on Rspamd spam filtering, Web UI management (`http://<IP>:11334`, default password: `kafeiou.pw`), Zero-Bounce Quarantine (`SPAM_EMAIL` false-positive rescue), online whitelist/blacklist maps, deep archive inspection, and inbound duplicate email deduplication (`dedup.lua`), please refer to the dedicated **[Rspamd Security Guide (RSPAMD.md)](RSPAMD.md)**.
-
----
-
-## 🏛️ In-Depth Architecture & Maintenance Guide
-For deeper understanding of Active Directory integration details, mail security pipeline flowcharts, and DKIM/Let's Encrypt setup, please refer to the **[System Architecture Guide (ARCHITECTURE.md)](ARCHITECTURE.md)**:
-- **Active Directory LDAP Rules**: Account lowercase rule, `mail` attribute, `ALIASES` group, `local_only` restrictions.
-- **Mail Security Pipeline**: Postfix + Rspamd + ClamAV + OpenDKIM milter inspection flow.
-- **SSL/TLS Certificates**: Out-of-the-box self-signed generator (`make_fake_cert.sh`) & Host Certbot DNS-01 renewal guide.
-- **DKIM & SPF Setup**: OpenDKIM activation, `getOpenDKIM.sh` multi-domain key generation, DNS TXT templates.
-- **Ollama AI Auto-Reply, Message Recall, Welcome Emails & Quota Management**: Switching Ollama models, two-tier recall (`recall.env`, no LLM required), AD `preferredLanguage` 8-language welcome templates, and 50GB quota tuning (`90-quota.conf`).
-- **Troubleshooting & Tuning**: Service diagnostics, fail2ban integration, performance caching.
 
 ---
 
