@@ -124,6 +124,14 @@ Content-Type: text/html; charset=UTF-8
     </ul>
   </div>
 
+  <!-- ========================================================= -->
+  <!-- Section Divider: Everyday Productivity Features           -->
+  <!-- ========================================================= -->
+  <div style="margin: 32px 0 22px 0; text-align: center;">
+    <hr style="border: none; border-top: 2px dashed #cbd5e0; margin: 0 0 14px 0;">
+    <span style="display: inline-block; background-color: #2d3748; color: #ffffff; font-size: 13px; font-weight: bold; padding: 5px 16px; border-radius: 20px; letter-spacing: 0.5px;">✨ Everyday Quick Reference (Ready Anytime)</span>
+  </div>
+
   <!-- 6. Message Recall Guide (Two-Tier Message Recall) -->
   <div style="background-color: #ebf8ff; border-left: 4px solid #3182ce; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
     <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">↩️ Message Recall Guide</h4>
@@ -138,6 +146,23 @@ Content-Type: text/html; charset=UTF-8
       <strong>⏱️ Recall Windows:</strong><br>
       • Within <strong>${RECALL_DELAY} seconds</strong>: Intercepts and cancels delivery directly in the outbound queue—<strong>even for external recipients</strong> (e.g., Gmail, customers).<br>
       • Within <strong>${RECALL_MAX_HOURS} hours</strong>: Forcibly expunges the email from <strong>internal company mailboxes</strong> (whether read or unread) and sends you a recall status report.
+    </div>
+  </div>
+
+  <!-- 7. Out-of-Office / Vacation Auto-Reply Guide -->
+  <div style="background-color: #f0fff4; border-left: 4px solid #38a169; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
+    <h4 style="margin: 0 0 10px 0; color: #276749; font-size: 16px;">🏖️ Out-of-Office / Vacation Auto-Reply Guide</h4>
+    <p style="margin: 0 0 8px 0; font-size: 13px; color: #2d3748;">
+      No webmail login needed — simply <strong>send an email to yourself (<code>${EMAIL}</code>)</strong> to control auto-replies anytime:
+    </p>
+    <ul style="margin: 0 0 10px 0; padding-left: 20px; font-size: 13px; color: #2d3748; line-height: 1.8;">
+      <li><strong>Scheduled Date Range (auto-expires):</strong> Subject <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply 2026-08-25 ~ 2026-08-30 Vacation</code>, with your custom message/delegate info in the body.</li>
+      <li><strong>Enable Always-On:</strong> Subject <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply on Business Trip</code>.</li>
+      <li><strong>Disable Immediately:</strong> Subject <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply off</code>.</li>
+      <li><strong>Natural Language (if AI is enabled):</strong> Simply write naturally to yourself (e.g., "Out of office until next Monday" or "Cancel out of office").</li>
+    </ul>
+    <div style="font-size: 13px; color: #4a5568; line-height: 1.7;">
+      💡 You will receive an instant confirmation email. Each external sender receives at most 1 auto-reply per 24 hours to prevent mail loops.
     </div>
   </div>
 

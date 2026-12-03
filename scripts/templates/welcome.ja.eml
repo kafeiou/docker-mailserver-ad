@@ -124,6 +124,14 @@ Content-Type: text/html; charset=UTF-8
     </ul>
   </div>
 
+  <!-- ========================================================= -->
+  <!-- セクション区切り線：日常で役立つ便利機能                   -->
+  <!-- ========================================================= -->
+  <div style="margin: 32px 0 22px 0; text-align: center;">
+    <hr style="border: none; border-top: 2px dashed #cbd5e0; margin: 0 0 14px 0;">
+    <span style="display: inline-block; background-color: #2d3748; color: #ffffff; font-size: 13px; font-weight: bold; padding: 5px 16px; border-radius: 20px; letter-spacing: 0.5px;">✨ 日常で役立つ便利機能クイックガイド（いつでも利用可能）</span>
+  </div>
+
   <!-- 6. メール取り消し（リコール）ガイド (Two-Tier Message Recall) -->
   <div style="background-color: #ebf8ff; border-left: 4px solid #3182ce; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
     <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">↩️ 送信メールの取り消しガイド (Message Recall)</h4>
@@ -138,6 +146,23 @@ Content-Type: text/html; charset=UTF-8
       <strong>⏱️ 取り消し可能時間：</strong><br>
       • 送信後 <strong>${RECALL_DELAY} 秒以内</strong>：送信キュー内で直接キャンセルされるため、<strong>社外宛て</strong>（Gmail や取引先など）のメールも相手に届きません。<br>
       • 送信後 <strong>${RECALL_MAX_HOURS} 時間以内</strong>：<strong>社内の受信箱</strong>から既読・未読を問わず強制削除し、結果レポートを自動返信します。
+    </div>
+  </div>
+
+  <!-- 7. 不在・休暇自動返信ガイド (Vacation / Auto-Reply) -->
+  <div style="background-color: #f0fff4; border-left: 4px solid #38a169; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
+    <h4 style="margin: 0 0 10px 0; color: #276749; font-size: 16px;">🏖️ 休暇・出張時の自動返信ガイド (Vacation / Auto-Reply)</h4>
+    <p style="margin: 0 0 8px 0; font-size: 13px; color: #2d3748;">
+      Web管理画面へのログインは不要です。<strong>自分宛て（<code>${EMAIL}</code>）にメールを送るだけ</strong>でいつでも設定・解除できます：
+    </p>
+    <ul style="margin: 0 0 10px 0; padding-left: 20px; font-size: 13px; color: #2d3748; line-height: 1.8;">
+      <li><strong>期間指定（終了日に自動解除）：</strong>件名に <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply 2026-08-25 ~ 2026-08-30 休暇</code> と入力し、本文に代理担当者や緊急連絡先を記載します。</li>
+      <li><strong>常時オン：</strong>件名に <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply on 出張中</code>。</li>
+      <li><strong>即時オフ：</strong>件名に <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply off</code>。</li>
+      <li><strong>自然言語入力（AI有効時）：</strong>「Out of office until next Monday」のように普段の文章で自分宛てに送信しても自動設定できます。</li>
+    </ul>
+    <div style="font-size: 13px; color: #4a5568; line-height: 1.7;">
+      💡 設定後すぐに確認メールが届きます。同一の社外送信者への自動返信は24時間に1回までに制限されます。
     </div>
   </div>
 

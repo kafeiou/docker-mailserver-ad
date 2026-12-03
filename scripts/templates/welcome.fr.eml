@@ -124,6 +124,14 @@ Content-Type: text/html; charset=UTF-8
     </ul>
   </div>
 
+  <!-- ========================================================= -->
+  <!-- Séparateur de section : Fonctions pratiques au quotidien  -->
+  <!-- ========================================================= -->
+  <div style="margin: 32px 0 22px 0; text-align: center;">
+    <hr style="border: none; border-top: 2px dashed #cbd5e0; margin: 0 0 14px 0;">
+    <span style="display: inline-block; background-color: #2d3748; color: #ffffff; font-size: 13px; font-weight: bold; padding: 5px 16px; border-radius: 20px; letter-spacing: 0.5px;">✨ Fonctions Pratiques au Quotidien (Disponibles à Tout Moment)</span>
+  </div>
+
   <!-- 6. Guide de rappel de message (Two-Tier Message Recall) -->
   <div style="background-color: #ebf8ff; border-left: 4px solid #3182ce; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
     <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">↩️ Guide de rappel de message (Message Recall)</h4>
@@ -138,6 +146,23 @@ Content-Type: text/html; charset=UTF-8
       <strong>⏱️ Délais de rappel :</strong><br>
       • Dans les <strong>${RECALL_DELAY} secondes</strong> : Annule l'envoi directement dans la file d'attente — <strong>même pour les destinataires externes</strong> (Gmail, clients).<br>
       • Dans les <strong>${RECALL_MAX_HOURS} heures</strong> : Supprime de force l'e-mail dans les <strong>boîtes internes de l'entreprise</strong> (lu ou non lu) et vous envoie un rapport de statut.
+    </div>
+  </div>
+
+  <!-- 7. Guide de réponse automatique d'absence (Vacation / Auto-Reply) -->
+  <div style="background-color: #f0fff4; border-left: 4px solid #38a169; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
+    <h4 style="margin: 0 0 10px 0; color: #276749; font-size: 16px;">🏖️ Guide de Réponse Automatique d'Absence (Vacation / Auto-Reply)</h4>
+    <p style="margin: 0 0 8px 0; font-size: 13px; color: #2d3748;">
+      Aucune interface web requise — <strong>envoyez simplement un e-mail à vous-même (<code>${EMAIL}</code>)</strong> pour activer ou désactiver la réponse automatique :
+    </p>
+    <ul style="margin: 0 0 10px 0; padding-left: 20px; font-size: 13px; color: #2d3748; line-height: 1.8;">
+      <li><strong>Plage de dates (expiration automatique) :</strong> Objet <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply 2026-08-25 ~ 2026-08-30 Congés</code>, et saisissez votre message d'absence dans le corps.</li>
+      <li><strong>Activer en continu :</strong> Objet <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply on Déplacement</code>.</li>
+      <li><strong>Désactiver immédiatement :</strong> Objet <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply off</code>.</li>
+      <li><strong>Langage naturel (si l'IA est activée) :</strong> Écrivez simplement à vous-même (ex. « Out of office until next Monday » ou « Cancel out of office »).</li>
+    </ul>
+    <div style="font-size: 13px; color: #4a5568; line-height: 1.7;">
+      💡 Vous recevrez immédiatement un e-mail de confirmation. Chaque expéditeur externe reçoit au maximum 1 réponse automatique par 24 heures.
     </div>
   </div>
 

@@ -124,6 +124,14 @@ Content-Type: text/html; charset=UTF-8
     </ul>
   </div>
 
+  <!-- ========================================================= -->
+  <!-- Separador de sección: Funciones útiles del día a día      -->
+  <!-- ========================================================= -->
+  <div style="margin: 32px 0 22px 0; text-align: center;">
+    <hr style="border: none; border-top: 2px dashed #cbd5e0; margin: 0 0 14px 0;">
+    <span style="display: inline-block; background-color: #2d3748; color: #ffffff; font-size: 13px; font-weight: bold; padding: 5px 16px; border-radius: 20px; letter-spacing: 0.5px;">✨ Funciones Útiles del Día a Día (Disponibles Siempre)</span>
+  </div>
+
   <!-- 6. Guía para recuperar mensajes enviados (Two-Tier Message Recall) -->
   <div style="background-color: #ebf8ff; border-left: 4px solid #3182ce; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
     <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">↩️ Guía para Recuperar Mensajes (Message Recall)</h4>
@@ -138,6 +146,23 @@ Content-Type: text/html; charset=UTF-8
       <strong>⏱️ Plazos de recuperación:</strong><br>
       • Dentro de los <strong>${RECALL_DELAY} segundos</strong>: Cancela el envío directamente en la cola de salida — <strong>incluso para destinatarios externos</strong> (Gmail, clientes).<br>
       • Dentro de las <strong>${RECALL_MAX_HOURS} horas</strong>: Elimina forzosamente el correo de los <strong>buzones internos de la empresa</strong> (leído o no leído) y le envía un informe de estado.
+    </div>
+  </div>
+
+  <!-- 7. Guía de respuesta automática por vacaciones (Vacation / Auto-Reply) -->
+  <div style="background-color: #f0fff4; border-left: 4px solid #38a169; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
+    <h4 style="margin: 0 0 10px 0; color: #276749; font-size: 16px;">🏖️ Guía de Respuesta Automática por Vacaciones (Vacation / Auto-Reply)</h4>
+    <p style="margin: 0 0 8px 0; font-size: 13px; color: #2d3748;">
+      Sin necesidad de iniciar sesión en webmail — solo <strong>envíese un correo a sí mismo (<code>${EMAIL}</code>)</strong> para activarla o desactivarla:
+    </p>
+    <ul style="margin: 0 0 10px 0; padding-left: 20px; font-size: 13px; color: #2d3748; line-height: 1.8;">
+      <li><strong>Rango de fechas (expira automáticamente):</strong> Asunto <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply 2026-08-25 ~ 2026-08-30 Vacaciones</code>, con su mensaje o contacto suplente en el cuerpo.</li>
+      <li><strong>Activar de forma continua:</strong> Asunto <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply on Viaje de negocios</code>.</li>
+      <li><strong>Desactivar de inmediato:</strong> Asunto <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply off</code>.</li>
+      <li><strong>Lenguaje natural (si la IA está activada):</strong> Escríbase normalmente (ej. «Out of office until next Monday» o «Cancel out of office»).</li>
+    </ul>
+    <div style="font-size: 13px; color: #4a5568; line-height: 1.7;">
+      💡 Recibirá un correo de confirmación al instante. Cada remitente externo recibe como máximo 1 respuesta automática cada 24 horas.
     </div>
   </div>
 

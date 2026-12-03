@@ -124,6 +124,14 @@ Content-Type: text/html; charset=UTF-8
     </ul>
   </div>
 
+  <!-- ========================================================= -->
+  <!-- Đường phân cách: Các tính năng tiện ích hằng ngày         -->
+  <!-- ========================================================= -->
+  <div style="margin: 32px 0 22px 0; text-align: center;">
+    <hr style="border: none; border-top: 2px dashed #cbd5e0; margin: 0 0 14px 0;">
+    <span style="display: inline-block; background-color: #2d3748; color: #ffffff; font-size: 13px; font-weight: bold; padding: 5px 16px; border-radius: 20px; letter-spacing: 0.5px;">✨ Tra Cứu Tính Năng Hằng Ngày (Dùng Bất Cứ Lúc Nào)</span>
+  </div>
+
   <!-- 6. Hướng dẫn Thu hồi Email (Two-Tier Message Recall) -->
   <div style="background-color: #ebf8ff; border-left: 4px solid #3182ce; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
     <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">↩️ Hướng Dẫn Thu Hồi Email (Message Recall)</h4>
@@ -138,6 +146,23 @@ Content-Type: text/html; charset=UTF-8
       <strong>⏱️ Thời hạn thu hồi:</strong><br>
       • Trong vòng <strong>${RECALL_DELAY} giây</strong>: Chặn và hủy thư trực tiếp trên hàng đợi gửi đi — <strong>kể cả người nhận bên ngoài</strong> (Gmail, khách hàng).<br>
       • Trong vòng <strong>${RECALL_MAX_HOURS} giờ</strong>: Xóa cưỡng bức khỏi <strong>hộp thư đồng nghiệp nội bộ</strong> (bất kể đã đọc hay chưa đọc) và tự động gửi báo cáo kết quả cho bạn.
+    </div>
+  </div>
+
+  <!-- 7. Hướng dẫn Trả lời Tự động khi Nghỉ phép (Vacation / Auto-Reply) -->
+  <div style="background-color: #f0fff4; border-left: 4px solid #38a169; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
+    <h4 style="margin: 0 0 10px 0; color: #276749; font-size: 16px;">🏖️ Hướng Dẫn Trả Lời Tự Động Khi Nghỉ Phép (Vacation / Auto-Reply)</h4>
+    <p style="margin: 0 0 8px 0; font-size: 13px; color: #2d3748;">
+      Không cần đăng nhập webmail — chỉ cần <strong>gửi email cho chính mình (<code>${EMAIL}</code>)</strong> để bật/tắt bất cứ lúc nào:
+    </p>
+    <ul style="margin: 0 0 10px 0; padding-left: 20px; font-size: 13px; color: #2d3748; line-height: 1.8;">
+      <li><strong>Theo khoảng ngày (tự động hết hạn):</strong> Tiêu đề <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply 2026-08-25 ~ 2026-08-30 Nghỉ phép</code>, nội dung ghi thông tin người thay thế / liên hệ khẩn cấp.</li>
+      <li><strong>Bật liên tục:</strong> Tiêu đề <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply on Đi công tác</code>.</li>
+      <li><strong>Tắt ngay lập tức:</strong> Tiêu đề <code style="background-color: #c6f6d5; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #22543d;">#autoreply off</code>.</li>
+      <li><strong>Văn nói tự nhiên (nếu công ty bật AI):</strong> Chỉ cần gửi thư tự nhiên cho chính mình (vd: "Tôi xin nghỉ phép 3 ngày từ ngày mai" hoặc "Tôi đã đi làm lại").</li>
+    </ul>
+    <div style="font-size: 13px; color: #4a5568; line-height: 1.7;">
+      💡 Hệ thống sẽ gửi ngay thư xác nhận. Mỗi người gửi bên ngoài chỉ nhận tối đa 1 thư trả lời tự động trong 24 giờ để tránh lặp thư.
     </div>
   </div>
 
