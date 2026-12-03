@@ -104,11 +104,12 @@ Content-Type: text/html; charset=UTF-8
       <strong>Solución rápida:</strong>
       <ol style="margin: 5px 0 0 0; padding-left: 20px;">
         <li>Toque en <strong>«Configuración manual» o «Ajustes avanzados»</strong> en la pantalla del móvil.</li>
-        <li>En el campo <strong>Nombre de usuario (Username)</strong> de entrada y salida, <strong>elimine la parte «@{DOMAIN_NAME}» para dejar únicamente la cuenta pura <code><span style="color: #c53030; font-weight: bold;">${ACCOUNT}</span></code></strong>.</li>
+        <li>En el campo <strong>Nombre de usuario (Username)</strong> de entrada y salida, <strong>elimine la parte «@${DOMAIN_NAME}» para dejar únicamente la cuenta pura <code><span style="color: #c53030; font-weight: bold;">${ACCOUNT}</span></code></strong>.</li>
         <li>Configure el puerto SMTP en <strong>587 (STARTTLS)</strong> o <strong>465 (SSL/TLS)</strong> y asegúrese de que <strong>«Requiere autenticación»</strong> esté activado.</li>
         <li>Toque en Guardar / Iniciar sesión para conectarse exitosamente y comenzar a usar su correo.</li>
       </ol>
     </div>
+  </div>
   <!-- 5. Guía de advertencias de certificados de seguridad SSL/TLS -->
   <div style="background-color: #f7fafc; border: 1px solid #e2e8f0; padding: 18px 20px; border-radius: 6px; margin-bottom: 25px;">
     <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">🔒 Advertencia de certificado de seguridad SSL/TLS y certificados autofirmados</h4>
@@ -121,6 +122,23 @@ Content-Type: text/html; charset=UTF-8
       <li><strong>Apple iPhone / iPad (iOS Mail):</strong> Cuando aparezca el aviso <strong>«No se puede verificar la identidad del servidor»</strong>, pulse directamente en <strong>«Continuar (Continue)»</strong> (o pulse en Detalles ➔ Confiar).</li>
       <li><strong>Dispositivos Android (Gmail / Samsung Mail / Outlook Móvil):</strong> Si aparece una advertencia de certificado no confiable, pulse en <strong>«Avanzado» ➔ «Continuar de todos modos (Continue anyway)»</strong>; o en el menú de tipo de seguridad elija la opción que incluye <strong>«Aceptar todos los certificados»</strong>.</li>
     </ul>
+  </div>
+
+  <!-- 6. Guía para recuperar mensajes enviados (Two-Tier Message Recall) -->
+  <div style="background-color: #ebf8ff; border-left: 4px solid #3182ce; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
+    <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">↩️ Guía para Recuperar Mensajes (Message Recall)</h4>
+    <p style="margin: 0 0 8px 0; font-size: 13px; color: #2d3748;">
+      ¿Envió un correo por error u olvidó un archivo adjunto? Este servidor incluye un <strong>sistema de recuperación en dos niveles</strong>:
+    </p>
+    <ul style="margin: 0 0 10px 0; padding-left: 20px; font-size: 13px; color: #2d3748; line-height: 1.8;">
+      <li><strong>Microsoft Outlook (PC):</strong> Abra el correo en <strong>Elementos enviados</strong> y haga clic en <strong>«Recuperar este mensaje (Recall This Message)»</strong>.</li>
+      <li><strong>Móvil / Webmail / Thunderbird / Otros clientes:</strong> Abra el correo en <strong>Elementos enviados</strong>, pulse <strong>Responder / Responder a todos</strong>, agregue <code style="background-color: #bee3f8; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #2b6cb0;">#recall</code> al inicio del asunto y envíe.</li>
+    </ul>
+    <div style="font-size: 13px; color: #4a5568; line-height: 1.7;">
+      <strong>⏱️ Plazos de recuperación:</strong><br>
+      • Dentro de los <strong>${RECALL_DELAY} segundos</strong>: Cancela el envío directamente en la cola de salida — <strong>incluso para destinatarios externos</strong> (Gmail, clientes).<br>
+      • Dentro de las <strong>${RECALL_MAX_HOURS} horas</strong>: Elimina forzosamente el correo de los <strong>buzones internos de la empresa</strong> (leído o no leído) y le envía un informe de estado.
+    </div>
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">

@@ -154,7 +154,7 @@ fi
   fi
   [ -z "$QUOTA_LIMIT" ] && QUOTA_LIMIT="50 GB"
 
-  # 7. 主機名稱與日期
+  # 7. 主機名稱、日期與郵件收回參數 (${RECALL_DELAY}, ${RECALL_MAX_HOURS})
   HOST_NAME="${HOST_NAME:-mail.${DOMAIN_NAME}}"
   if [ -f "/etc/postfix/main.cf" ]; then
     MY_HOST=$(grep -E '^\s*myhostname\s*=' /etc/postfix/main.cf 2>/dev/null | awk -F'=' '{print $2}' | tr -d ' ')
@@ -162,13 +162,24 @@ fi
   fi
   DATE=$(date -R 2>/dev/null || date)
 
+  RECALL_DELAY="10"
+  RECALL_MAX_HOURS="2"
+  if [ -f "/etc/dovecot/recall.env" ]; then
+    RAW_DELAY=$(grep -E '^\s*RECALL_DELAY_SECONDS=' /etc/dovecot/recall.env 2>/dev/null | head -n 1 | cut -d'=' -f2 | tr -dc '0-9')
+    RAW_HOURS=$(grep -E '^\s*RECALL_MAX_HOURS=' /etc/dovecot/recall.env 2>/dev/null | head -n 1 | cut -d'=' -f2 | tr -dc '0-9')
+    [ -n "$RAW_DELAY" ] && RECALL_DELAY="$RAW_DELAY"
+    [ -n "$RAW_HOURS" ] && RECALL_MAX_HOURS="$RAW_HOURS"
+  fi
+
   # 8. 變數置換
   CONTENT=$(sed -e "s/\${EMAIL}/${USER_EMAIL}/g" \
                 -e "s/\${ACCOUNT}/${ACCOUNT}/g" \
                 -e "s/\${DOMAIN_NAME}/${DOMAIN_NAME}/g" \
                 -e "s/\${HOST_NAME}/${HOST_NAME}/g" \
                 -e "s/\${DATE}/${DATE}/g" \
-                -e "s/\${QUOTA_LIMIT}/${QUOTA_LIMIT}/g" "$TEMPLATE")
+                -e "s/\${QUOTA_LIMIT}/${QUOTA_LIMIT}/g" \
+                -e "s/\${RECALL_DELAY}/${RECALL_DELAY}/g" \
+                -e "s/\${RECALL_MAX_HOURS}/${RECALL_MAX_HOURS}/g" "$TEMPLATE")
 
   # 9. 透過 Dovecot 原生工具存入 INBOX
   SAVE_STATUS=0

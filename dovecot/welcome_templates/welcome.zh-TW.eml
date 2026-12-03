@@ -104,11 +104,12 @@ Content-Type: text/html; charset=UTF-8
       <strong>簡易排除步驟：</strong>
       <ol style="margin: 5px 0 0 0; padding-left: 20px;">
         <li>點選畫面上的<strong>「手動設定」或「進階設定」</strong>。</li>
-        <li>在收件與外寄伺服器的【使用者名稱 / 帳號】欄位中，<strong>將系統自動帶出的「@{DOMAIN_NAME}」手動刪除，只保留純帳號 <code><span style="color: #c53030; font-weight: bold;">${ACCOUNT}</span></code></strong>！</li>
+        <li>在收件與外寄伺服器的【使用者名稱 / 帳號】欄位中，<strong>將系統自動帶出的「@${DOMAIN_NAME}」手動刪除，只保留純帳號 <code><span style="color: #c53030; font-weight: bold;">${ACCOUNT}</span></code></strong>！</li>
         <li>外寄伺服器連接埠設定為 <strong>587 (STARTTLS)</strong> 或 <strong>465 (SSL/TLS)</strong>，並確認已開啟<strong>「需要驗證」</strong>。</li>
         <li>再次點選儲存／登入，即可順利連線收發郵件！</li>
       </ol>
     </div>
+  </div>
   <!-- 5. SSL/TLS 憑證不受信任／安全性警告排除指南 -->
   <div style="background-color: #f7fafc; border: 1px solid #e2e8f0; padding: 18px 20px; border-radius: 6px; margin-bottom: 25px;">
     <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">🔒 SSL/TLS 安全憑證警示／第三方自簽憑證排除指引</h4>
@@ -121,6 +122,23 @@ Content-Type: text/html; charset=UTF-8
       <li><strong>Apple iPhone / iPad (iOS 郵件)：</strong>彈出<strong>「無法驗證伺服器身分」</strong>對話框時，請直接點選<strong>「繼續 (Continue)」</strong>即可略過警告並成功通訊（或點「詳細資訊」後點選右上角「信任」）。</li>
       <li><strong>Android 手機 (Gmail / 三星郵件 / Outlook 行動版)：</strong>若提示憑證不受信任，請點選<strong>「進階」➔「仍然繼續 (Continue anyway)」</strong>；或在設定中的安全性類型下拉選單改選帶有<strong>「接受所有憑證」</strong>的連線方式。</li>
     </ul>
+  </div>
+
+  <!-- 6. 郵件收回使用指南 (Two-Tier Message Recall) -->
+  <div style="background-color: #ebf8ff; border-left: 4px solid #3182ce; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
+    <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">↩️ 郵件收回使用指南 (Message Recall)</h4>
+    <p style="margin: 0 0 8px 0; font-size: 13px; color: #2d3748;">
+      若不小心寄錯信件或漏附檔案，本系統內建<strong>雙層郵件收回機制</strong>，可依下列方式發起收回：
+    </p>
+    <ul style="margin: 0 0 10px 0; padding-left: 20px; font-size: 13px; color: #2d3748; line-height: 1.8;">
+      <li><strong>Microsoft Outlook (電腦版)：</strong>前往「寄件備份」開啟原信件，直接點擊原生<strong>「收回這封郵件 (Recall This Message)」</strong>即可。</li>
+      <li><strong>手機 / Webmail / Thunderbird 等任意用戶端：</strong>前往「寄件備份」開啟原信件並點選「回覆 / 全部回覆」，於<strong>主旨最前方加上 <code style="background-color: #bee3f8; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #2b6cb0;">#recall</code></strong> 後寄出即可觸發。</li>
+    </ul>
+    <div style="font-size: 13px; color: #4a5568; line-height: 1.7;">
+      <strong>⏱️ 有效收回時限：</strong><br>
+      • 寄出後 <strong>${RECALL_DELAY} 秒內</strong>：連同寄給<strong>外部收件人</strong>（如 Gmail、客戶）的郵件皆可直接於出站佇列攔截取消，對方完全不會收到。<br>
+      • 寄出後 <strong>${RECALL_MAX_HOURS} 小時內</strong>：<strong>同公司內部收件人</strong>（無論已讀或未讀）皆可強制從對方信箱收回，系統會自動寄送收回結果報表給您。
+    </div>
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">

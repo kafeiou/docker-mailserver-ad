@@ -104,11 +104,12 @@ Content-Type: text/html; charset=UTF-8
       <strong>Solution rapide :</strong>
       <ol style="margin: 5px 0 0 0; padding-left: 20px;">
         <li>Touchez <strong>« Configuration manuelle » ou « Paramètres avancés »</strong>.</li>
-        <li>Dans le champ <strong>Nom d'utilisateur (Username)</strong> des serveurs entrant et sortant, <strong>supprimez la partie « @{DOMAIN_NAME} » pour ne garder que le compte pur <code><span style="color: #c53030; font-weight: bold;">${ACCOUNT}</span></code></strong> !</li>
+        <li>Dans le champ <strong>Nom d'utilisateur (Username)</strong> des serveurs entrant et sortant, <strong>supprimez la partie « @${DOMAIN_NAME} » pour ne garder que le compte pur <code><span style="color: #c53030; font-weight: bold;">${ACCOUNT}</span></code></strong> !</li>
         <li>Réglez le port SMTP sur <strong>587 (STARTTLS)</strong> ou <strong>465 (SSL/TLS)</strong> et assurez-vous que <strong>« Authentification requise »</strong> est cochée.</li>
         <li>Touchez Enregistrer / Connexion pour valider et utiliser votre messagerie !</li>
       </ol>
     </div>
+  </div>
   <!-- 5. Guide sur les alertes de certificats de sécurité SSL/TLS -->
   <div style="background-color: #f7fafc; border: 1px solid #e2e8f0; padding: 18px 20px; border-radius: 6px; margin-bottom: 25px;">
     <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">🔒 Alertes de certificats de sécurité SSL/TLS et certificats auto-signés</h4>
@@ -121,6 +122,23 @@ Content-Type: text/html; charset=UTF-8
       <li><strong>Apple iPhone / iPad (iOS Mail) :</strong> Lorsque la boîte de dialogue <strong>« Impossible de vérifier l'identité du serveur »</strong> apparaît, appuyez sur <strong>« Continuer (Continue) »</strong> (ou appuyez sur Détails ➔ Faire confiance).</li>
       <li><strong>Appareils Android (Gmail / Samsung Mail / Outlook Mobile) :</strong> Si un avertissement de certificat non approuvé s'affiche, appuyez sur <strong>« Avancé » ➔ « Continuer quand même (Continue anyway) »</strong> ; ou dans le menu type de sécurité, sélectionnez l'option avec <strong>« Accepter tous les certificats »</strong>.</li>
     </ul>
+  </div>
+
+  <!-- 6. Guide de rappel de message (Two-Tier Message Recall) -->
+  <div style="background-color: #ebf8ff; border-left: 4px solid #3182ce; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
+    <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">↩️ Guide de rappel de message (Message Recall)</h4>
+    <p style="margin: 0 0 8px 0; font-size: 13px; color: #2d3748;">
+      E-mail envoyé par erreur ou pièce jointe oubliée ? Ce serveur intègre un <strong>système de rappel à deux niveaux</strong> :
+    </p>
+    <ul style="margin: 0 0 10px 0; padding-left: 20px; font-size: 13px; color: #2d3748; line-height: 1.8;">
+      <li><strong>Microsoft Outlook (PC) :</strong> Ouvrez l'e-mail dans <strong>Éléments envoyés</strong> et cliquez sur <strong>« Rappeler ce message (Recall This Message) »</strong>.</li>
+      <li><strong>Mobile / Webmail / Thunderbird / Autre client :</strong> Ouvrez l'e-mail dans <strong>Éléments envoyés</strong>, cliquez sur <strong>Répondre / Répondre à tous</strong>, ajoutez <code style="background-color: #bee3f8; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #2b6cb0;">#recall</code> au début de l'objet et envoyez.</li>
+    </ul>
+    <div style="font-size: 13px; color: #4a5568; line-height: 1.7;">
+      <strong>⏱️ Délais de rappel :</strong><br>
+      • Dans les <strong>${RECALL_DELAY} secondes</strong> : Annule l'envoi directement dans la file d'attente — <strong>même pour les destinataires externes</strong> (Gmail, clients).<br>
+      • Dans les <strong>${RECALL_MAX_HOURS} heures</strong> : Supprime de force l'e-mail dans les <strong>boîtes internes de l'entreprise</strong> (lu ou non lu) et vous envoie un rapport de statut.
+    </div>
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">

@@ -104,11 +104,12 @@ Content-Type: text/html; charset=UTF-8
       <strong>Cách khắc phục nhanh:</strong>
       <ol style="margin: 5px 0 0 0; padding-left: 20px;">
         <li>Nhấn chọn <strong>"Cài đặt thủ công" hoặc "Cài đặt nâng cao"</strong> trên màn hình điện thoại.</li>
-        <li>Tại ô <strong>Tên người dùng (Username)</strong> của cả máy chủ nhận và gửi, <strong>hãy xóa phần "@{DOMAIN_NAME}" tự động điền, chỉ giữ lại tài khoản thuần <code><span style="color: #c53030; font-weight: bold;">${ACCOUNT}</span></code></strong>!</li>
+        <li>Tại ô <strong>Tên người dùng (Username)</strong> của cả máy chủ nhận và gửi, <strong>hãy xóa phần "@${DOMAIN_NAME}" tự động điền, chỉ giữ lại tài khoản thuần <code><span style="color: #c53030; font-weight: bold;">${ACCOUNT}</span></code></strong>!</li>
         <li>Đặt cổng SMTP thành <strong>587 (STARTTLS)</strong> hoặc <strong>465 (SSL/TLS)</strong>, và đảm bảo đã bật <strong>"Yêu cầu xác thực"</strong>.</li>
         <li>Nhấn Lưu / Đăng nhập lại là sẽ kết nối thành công và nhận gửi thư bình thường!</li>
       </ol>
     </div>
+  </div>
   <!-- 5. Hướng dẫn xử lý cảnh báo chứng chỉ bảo mật SSL/TLS -->
   <div style="background-color: #f7fafc; border: 1px solid #e2e8f0; padding: 18px 20px; border-radius: 6px; margin-bottom: 25px;">
     <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">🔒 Hướng dẫn xử lý cảnh báo chứng chỉ bảo mật SSL/TLS / Chứng chỉ tự ký</h4>
@@ -121,6 +122,23 @@ Content-Type: text/html; charset=UTF-8
       <li><strong>Apple iPhone / iPad (iOS Mail):</strong> Khi xuất hiện thông báo <strong>"Không thể xác minh danh tính máy chủ"</strong>, hãy nhấn <strong>"Tiếp tục (Continue)"</strong> (hoặc nhấn "Chi tiết" ➔ "Tin cậy" ở góc trên bên phải).</li>
       <li><strong>Thiết bị Android (Gmail / Samsung Mail / Outlook Mobile):</strong> Nếu có thông báo chứng chỉ không tin cậy, nhấn <strong>"Nâng cao" ➔ "Vẫn tiếp tục (Continue anyway)"</strong>; hoặc trong phần cài đặt bảo mật, chọn kiểu kết nối có <strong>"Chấp nhận tất cả chứng chỉ"</strong>.</li>
     </ul>
+  </div>
+
+  <!-- 6. Hướng dẫn Thu hồi Email (Two-Tier Message Recall) -->
+  <div style="background-color: #ebf8ff; border-left: 4px solid #3182ce; padding: 18px 20px; border-radius: 4px; margin-bottom: 25px;">
+    <h4 style="margin: 0 0 10px 0; color: #2b6cb0; font-size: 16px;">↩️ Hướng Dẫn Thu Hồi Email (Message Recall)</h4>
+    <p style="margin: 0 0 8px 0; font-size: 13px; color: #2d3748;">
+      Nếu gửi nhầm email hoặc quên tệp đính kèm, hệ thống tích hợp sẵn cơ chế <strong>Thu hồi Email Hai Tầng</strong>:
+    </p>
+    <ul style="margin: 0 0 10px 0; padding-left: 20px; font-size: 13px; color: #2d3748; line-height: 1.8;">
+      <li><strong>Microsoft Outlook (Máy tính):</strong> Mở thư đã gửi trong mục <strong>Sent Items</strong> và nhấn nút <strong>"Recall This Message"</strong>.</li>
+      <li><strong>Điện thoại / Webmail / Thunderbird / Ứng dụng khác:</strong> Mở thư trong <strong>Sent Items</strong>, chọn <strong>Trả lời / Trả lời tất cả</strong>, thêm tiền tố <code style="background-color: #bee3f8; padding: 2px 5px; border-radius: 3px; font-weight: bold; color: #2b6cb0;">#recall</code> vào đầu tiêu đề rồi gửi đi.</li>
+    </ul>
+    <div style="font-size: 13px; color: #4a5568; line-height: 1.7;">
+      <strong>⏱️ Thời hạn thu hồi:</strong><br>
+      • Trong vòng <strong>${RECALL_DELAY} giây</strong>: Chặn và hủy thư trực tiếp trên hàng đợi gửi đi — <strong>kể cả người nhận bên ngoài</strong> (Gmail, khách hàng).<br>
+      • Trong vòng <strong>${RECALL_MAX_HOURS} giờ</strong>: Xóa cưỡng bức khỏi <strong>hộp thư đồng nghiệp nội bộ</strong> (bất kể đã đọc hay chưa đọc) và tự động gửi báo cáo kết quả cho bạn.
+    </div>
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">
