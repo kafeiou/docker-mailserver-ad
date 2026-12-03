@@ -295,6 +295,15 @@ graph TD
   * **輕量首選 `qwen2.5:3b`**：約 1.9 GB，即使伺服器無 GPU 純 CPU 運算，亦能在 1~2 秒內完成解析。
   * **大模型與純 CPU 運算**：預設的 180 秒超時保護機制可確保 27B 等大模型或 CPU 運算能完整執行推論完畢。
 
+**設定範例 (`docker-compose.yaml`)**：
+```yaml
+    environment:
+      - OLLAMA_HOST=http://10.192.130.184:11434
+      - OLLAMA_MODEL=qwen3.8-200k:latest   # <-- 直接在此填入欲使用的模型名稱
+      - OLLAMA_TIMEOUT=180                # 預設 180 秒超時保護
+```
+修改存檔後，執行 `docker compose up -d` 即可立即套用新模型（無需重新建置映像檔）。
+
 #### 1. 指定日期區間（傳統 `#` 指令模式，預設時區：台灣 UTC+8 台北時間）
 - **收件人**：自己 (`your_email@example.com`)
 - **主旨**：`#autoreply 2026-08-25 ~ 2026-08-30 外出開會 / 休假`（亦支援 `#vacation`、`#休假`、`#不在`、`#出差`、`#請假`）
@@ -452,7 +461,7 @@ RECALL_MAX_HOURS=2         # 第二層同網域強制抹除有效時限 (小時)
 
 ---
 
-## 📬 7. 新帳號首次登入歡迎信機制 (First-Login Localized Welcome Email)
+## 📬 8. 新帳號首次登入歡迎信機制 (First-Login Localized Welcome Email)
 
 當企業新進員工首次以收信客戶端（Outlook、Thunderbird、iOS 或 Android）登入時，往往需要即時的伺服器連線參數與設定步驟。本系統透過 Dovecot 原生 `script-login`（Post-Login Hook），在帳號首次通過驗證的瞬間，自動依據 Active Directory 的語系屬性將專屬母語之連線指南精準投遞至其收件匣（INBOX）。
 
@@ -501,5 +510,52 @@ flowchart TD
 5. **Docker Volume 範本擴充支援**：
    - 系統將 `/etc/dovecot/welcome_templates/` 宣告為 Docker Volume（`mailserver_welcome`），並預設納入線上啟動指令產生器（`docs/genLaunchCommand.html`）。
    - 企業管理人員可在宿主機直接自訂 `.eml` 範本排版與內文，容器重構升級亦能完整保留。
+
+### 🌐 Active Directory `preferredLanguage` 8 國語系設定對照表
+
+| 目標語系 | 建議標準填法 | 系統容錯支援值 (大小寫不拘) | 投遞範本檔案 |
+| :--- | :--- | :--- | :--- |
+| **繁體中文** | `zh-TW` | `tw`, `zh-Hant`, `Hant`, `zh-HK` | `welcome.zh-TW.eml` |
+| **簡體中文** | `zh-CN` | `cn`, `zh-Hans`, `Hans`, `zh-SG` | `welcome.zh-CN.eml` |
+| **英文** | `en` | `en-US`, `en-GB`, `eng` | `welcome.en.eml` |
+| **越南文** | `vi` | `vi-VN`, `vn` | `welcome.vi.eml` |
+| **法文** | `fr` | `fr-FR`, `fra` | `welcome.fr.eml` |
+| **德文** | `de` | `de-DE`, `deu`, `ger` | `welcome.de.eml` |
+| **日文** | `ja` | `ja-JP`, `jp`, `jpn` | `welcome.ja.eml` |
+| **西班牙文** | `es` | `es-ES`, `spa` | `welcome.es.eml` |
+| **未設定 / 留空 / 其他語言** | *(空白)* 或如 `ko` | 任何不在上述清單中的代碼 | **自動保底英文 (`welcome.en.eml`)** |
+
+> **💡 AD 管理員設定步驟**：
+> 1. 開啟 Windows Server「Active Directory 使用者和電腦」(dsa.msc)。
+> 2. 上方功能表點選「檢視 (View)」➔ 勾選 **「進階功能 (Advanced Features)」**。
+> 3. 雙擊該名使用者 ➔ 切換至 **「屬性編輯器 (Attribute Editor)」** 分頁。
+> 4. 找到 `preferredLanguage` 屬性，點擊編輯填入代碼（例如 `zh-TW`、`en` 或 `ja`）並儲存即可。
+
+---
+
+## 💾 9. 信箱配額管理與修改指南 (Mailbox Quota Management)
+
+本系統**預設一律啟用 50GB 空間配額**，無需設定任何環境變數開關。郵件於 Postfix SMTP 階段即時查詢 Dovecot Quota Policy（Port 12340），滿額時自動拒收以保護磁碟安全。
+
+1. **如何修改全域配額大小**：
+   直接掛載或編輯 `/etc/dovecot/conf.d/90-quota.conf`（對應宿主機的 `mailserver_dovecot` Volume）：
+   ```ini
+   plugin {
+     quota_rule = *:storage=100G  # 將 50G 改為您期望的容量（例如 100G、20G）
+   }
+   ```
+   修改儲存後，於宿主機執行以下指令立即生效（無須重啟容器）：
+   ```bash
+   docker exec -it mailserver doveadm reload
+   ```
+
+2. **如何查詢使用者當前用量與配額**：
+   ```bash
+   docker exec -it mailserver doveadm quota get -u william@smile.taipei
+   ```
+   終端機將即時列出目前使用容量（KB）、配額上限與已使用百分比。
+
+3. **95% 容量即時警報機制**：
+   當同仁信箱使用量衝破 **95%** 時，Dovecot 儲存引擎會於進信當下**即時透過事件觸發**警報信存入收件匣，提醒同仁清理垃圾郵件或過期大檔；系統內建 **90 天（3 個月）冷卻保護**，避免在容量邊界反覆打擾使用者。
 
 

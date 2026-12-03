@@ -260,6 +260,15 @@ graph TD
   * **轻量首选 `qwen2.5:3b`**：约 1.9 GB，即使服务器无 GPU 纯 CPU 运算，亦能在 1~2 秒内完成解析。
   * **大模型与纯 CPU 运算**：默认的 180 秒超时保护机制可确保 27B 等大模型或 CPU 运算能完整执行推理完毕。
 
+**更换模型范例 (`docker-compose.yaml`)**：
+```yaml
+    environment:
+      - OLLAMA_HOST=http://10.192.130.184:11434
+      - OLLAMA_MODEL=qwen3.8-200k:latest   # <-- 直接在此填入欲使用的模型名称
+      - OLLAMA_TIMEOUT=180                # 默认 180 秒超时保护
+```
+修改保存后，执行 `docker compose up -d` 即可立即套用新模型（无需重新构建镜像）。
+
 #### 1. 指定日期区间（传统 `#` 指令模式，默认时区：UTC+8 台北时间）
 - **收件人**：自己 (`your_email@example.com`)
 - **主题**：`#autoreply 2026-08-25 ~ 2026-08-30 外出开会 / 休假`（亦支持 `#vacation`、`#休假`、`#不在`、`#出差`、`#请假`）
@@ -306,7 +315,7 @@ docker exec -it mailserver telnet localhost 12340 # Quota 服务
 
 ## 📬 7. 企业级双层邮件收回系统 (Two-Tier Message Recall System)
 
-本系统具备原生相容 Microsoft Outlook「收回此邮件」与移动设备 `#recall` 回复之企业级双层收回机制，解决传统 IMAP 无法收回邮件与造成收件者好奇点阅之历史痛点。
+本系统具备原生相容 Microsoft Outlook「收回此邮件」与移动设备 `#recall` 回复之企业级双层收回机制（**纯系统原生机制，无需配置 LLM / Ollama 即可完整使用**），解决传统 IMAP 无法收回邮件与造成收件者好奇点阅之历史痛点。
 
 ### 🔄 系统架构流程图
 
@@ -414,4 +423,57 @@ RECALL_MAX_HOURS=2         # 第二层同域名强制抹除有效时限 (小时)
 - **POP3 客户端**：
   - 第一层 10 秒暂存期间，邮件尚未进邮箱，POP3 绝对收不到（100% 成功拦截）。
   - 若已超过暂存期且对方已使用 POP3 将邮件收取下载至本地电脑硬盘（.pst 文件），服务器端会抹除备份，但无法远程删除其电脑本地文件（此时系统会在收回报告中向发件人备注说明）。
+
+---
+
+## 📬 8. 新账号首次登录欢迎信与 AD 语系设置 (`preferredLanguage`)
+
+系统在使用者首次成功通过 IMAP/POP3 登录时，会读取 AD 账号的 `preferredLanguage` 属性，自动将符合其母语的欢迎信（含连接参数与 Outlook、Thunderbird、iOS、Android 四大客户端图文教学）投递至收件箱。
+
+**Active Directory `preferredLanguage` 属性设置对照表**：
+
+| 目标语系 | 建议标准填法 | 系统容错支持值 (大小写不拘) | 投递范本文件 |
+| :--- | :--- | :--- | :--- |
+| **简体中文** | `zh-CN` | `cn`, `zh-Hans`, `Hans`, `zh-SG` | `welcome.zh-CN.eml` |
+| **繁体中文** | `zh-TW` | `tw`, `zh-Hant`, `Hant`, `zh-HK` | `welcome.zh-TW.eml` |
+| **英文** | `en` | `en-US`, `en-GB`, `eng` | `welcome.en.eml` |
+| **越南文** | `vi` | `vi-VN`, `vn` | `welcome.vi.eml` |
+| **法文** | `fr` | `fr-FR`, `fra` | `welcome.fr.eml` |
+| **德文** | `de` | `de-DE`, `deu`, `ger` | `welcome.de.eml` |
+| **日文** | `ja` | `ja-JP`, `jp`, `jpn` | `welcome.ja.eml` |
+| **西班牙文** | `es` | `es-ES`, `spa` | `welcome.es.eml` |
+| **未设置 / 留空 / 其他语言** | *(空白)* 或如 `ko` | 任何不在上述清单中的代码 | **自动保底英文 (`welcome.en.eml`)** |
+
+> **💡 AD 管理员设置步骤**：
+> 1. 打开 Windows Server“Active Directory 用户和计算机”(dsa.msc)。
+> 2. 上方菜单栏点击“查看 (View)”➔ 勾选 **“高级功能 (Advanced Features)”**。
+> 3. 双击该名用户 ➔ 切换至 **“属性编辑器 (Attribute Editor)”** 标签页。
+> 4. 找到 `preferredLanguage` 属性，点击编辑填入代码（例如 `zh-CN`、`en` 或 `ja`）并保存即可。
+
+---
+
+## 💾 9. 邮箱配额管理与修改指南 (Mailbox Quota Management)
+
+本系统**默认一律启用 50GB 空间配额**，无需设置任何环境变量开关。邮件于 Postfix SMTP 阶段即时查询 Dovecot Quota Policy（Port 12340），满额时自动拒收以保护磁盘安全。
+
+1. **如何修改全局配额大小**：
+   直接挂载或编辑 `/etc/dovecot/conf.d/90-quota.conf`（对应宿主机的 `mailserver_dovecot` Volume）：
+   ```ini
+   plugin {
+     quota_rule = *:storage=100G  # 将 50G 改为您期望的容量（例如 100G、20G）
+   }
+   ```
+   修改保存后，于宿主机执行以下命令立即生效（无需重启容器）：
+   ```bash
+   docker exec -it mailserver doveadm reload
+   ```
+
+2. **如何查询用户当前用量与配额**：
+   ```bash
+   docker exec -it mailserver doveadm quota get -u william@smile.taipei
+   ```
+   终端将即时列出目前使用容量（KB）、配额上限与已使用百分比。
+
+3. **95% 容量即时警报机制**：
+   当员工邮箱使用量冲破 **95%** 时，Dovecot 存储引擎会于进信当下**即时通过事件触发**警报信存入收件箱，提醒同仁清理垃圾邮件或过期大文件；系统内置 **90 天（3 个月）冷却保护**，避免在容量边界反复打扰用户。
 

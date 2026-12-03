@@ -260,6 +260,15 @@ Bạn có thể thay đổi mô hình LLM được sử dụng trong Ollama bấ
   * **Lựa chọn siêu nhẹ `qwen2.5:3b`**: Khoảng 1.9 GB, chạy mượt mà trên cả CPU (1~2 giây phản hồi).
   * **Mô hình lớn & chạy trên CPU**: Cơ chế bảo vệ timeout mặc định 180 giây đảm bảo các mô hình lớn như 27B chạy trên CPU có đủ thời gian hoàn thành suy luận.
 
+**Ví dụ cấu hình (`docker-compose.yaml`)**:
+```yaml
+    environment:
+      - OLLAMA_HOST=http://10.192.130.184:11434
+      - OLLAMA_MODEL=qwen3.8-200k:latest   # <-- Điền tên mô hình bạn muốn dùng tại đây
+      - OLLAMA_TIMEOUT=180                # Bảo vệ timeout mặc định 180 giây
+```
+Sau khi lưu, chạy `docker compose up -d` để áp dụng ngay lập tức (không cần rebuild image).
+
 #### 1. Bật với Khoảng Thời Gian (Lệnh `#` truyền thống, Múi giờ: UTC+8 / Asia/Taipei)
 - **Người nhận**: Chính mình (`your_email@example.com`)
 - **Tiêu đề**: `#autoreply 2026-08-25 ~ 2026-08-30 Đi công tác / Nghỉ phép` (hoặc `#vacation`)
@@ -306,7 +315,7 @@ docker exec -it mailserver telnet localhost 12340 # Quota Service
 
 ## 📬 7. Hệ thống Thu hồi Thư Hai Lớp Doanh nghiệp (Two-Tier Message Recall System)
 
-Hệ thống sở hữu cơ chế thu hồi hai lớp cấp doanh nghiệp, tương thích nguyên bản với nút "Recall This Message" của Microsoft Outlook và lệnh phản hồi `#recall` trên thiết bị di động, khắc phục triệt để hạn chế của IMAP truyền thống.
+Hệ thống sở hữu cơ chế thu hồi hai lớp cấp doanh nghiệp (**hoạt động hoàn toàn nguyên bản không cần LLM / Ollama**), tương thích nguyên bản với nút "Recall This Message" của Microsoft Outlook và lệnh phản hồi `#recall` trên thiết bị di động, khắc phục triệt để hạn chế của IMAP truyền thống.
 
 ### 🔄 Sơ đồ Luồng Kiến trúc Hệ thống
 
@@ -411,4 +420,57 @@ RECALL_MAX_HOURS=2         # Thời hạn xóa cưỡng chế Lớp 2 (giờ)
 - **POP3**:
   - Trong 10 giây đệm ban đầu, thư chưa vào hộp thư nên POP3 không thể tải về (chặn thành công 100%).
   - Nếu đã tải về ổ đĩa cục bộ (.pst) sau thời gian đệm, máy chủ sẽ xóa bản sao lưu nhưng không thể can thiệp tệp trên máy tính người dùng (được ghi chú rõ trong báo cáo).
+
+---
+
+## 📬 8. Email Chào Mừng Lần Đầu & Cấu Hình Ngôn Ngữ AD (`preferredLanguage`)
+
+Khi người dùng đăng nhập lần đầu tiên qua IMAP/POP3, hệ thống sẽ đọc thuộc tính `preferredLanguage` của tài khoản AD và tự động gửi email chào mừng bằng ngôn ngữ tương ứng (kèm thông số kết nối và hướng dẫn cài đặt Outlook, Thunderbird, iOS, Android) vào Hộp thư đến (INBOX).
+
+**Bảng tra cứu cấu hình thuộc tính Active Directory `preferredLanguage`**:
+
+| Ngôn ngữ mục tiêu | Giá trị chuẩn khuyến nghị | Giá trị tương thích (Không phân biệt hoa thường) | Tệp mẫu gửi đi |
+| :--- | :--- | :--- | :--- |
+| **Tiếng Việt** | `vi` | `vi-VN`, `vn` | `welcome.vi.eml` |
+| **Tiếng Trung phồn thể** | `zh-TW` | `tw`, `zh-Hant`, `Hant`, `zh-HK` | `welcome.zh-TW.eml` |
+| **Tiếng Trung giản thể** | `zh-CN` | `cn`, `zh-Hans`, `Hans`, `zh-SG` | `welcome.zh-CN.eml` |
+| **Tiếng Anh** | `en` | `en-US`, `en-GB`, `eng` | `welcome.en.eml` |
+| **Tiếng Pháp** | `fr` | `fr-FR`, `fra` | `welcome.fr.eml` |
+| **Tiếng Đức** | `de` | `de-DE`, `deu`, `ger` | `welcome.de.eml` |
+| **Tiếng Nhật** | `ja` | `ja-JP`, `jp`, `jpn` | `welcome.ja.eml` |
+| **Tiếng Tây Ban Nha** | `es` | `es-ES`, `spa` | `welcome.es.eml` |
+| **Chưa thiết lập / Để trống / Khác** | *(Để trống)* hoặc ví dụ `ko` | Bất kỳ mã ngôn ngữ nào chưa được hỗ trợ | **Tự động dùng Tiếng Anh dự phòng (`welcome.en.eml`)** |
+
+> **💡 Các bước thiết lập cho Quản trị viên AD**:
+> 1. Mở Windows Server **Active Directory Users and Computers** (`dsa.msc`).
+> 2. Trên thanh menu trên cùng, chọn **View** ➔ tích chọn **Advanced Features**.
+> 3. Nhấp đúp vào tài khoản người dùng ➔ chuyển sang tab **Attribute Editor**.
+> 4. Tìm thuộc tính `preferredLanguage`, nhấp Edit, nhập mã ngôn ngữ mong muốn (ví dụ: `vi`, `en` hoặc `ja`) và nhấn lưu.
+
+---
+
+## 💾 9. Hướng Dẫn Quản Lý & Tùy Chỉnh Dung Lượng Hộp Thư (Mailbox Quota Management)
+
+Hệ thống **mặc định luôn kích hoạt hạn ngạch dung lượng 50GB**, không cần thiết lập bất kỳ biến môi trường nào. Email được kiểm tra tức thì qua Dovecot Quota Policy (Port 12340) trong giai đoạn Postfix SMTP, tự động từ chối khi hòm thư đã đầy để bảo vệ an toàn ổ đĩa.
+
+1. **Cách sửa đổi dung lượng hạn ngạch toàn cục**:
+   Gắn kết (mount) hoặc chỉnh sửa trực tiếp tệp `/etc/dovecot/conf.d/90-quota.conf` (tương ứng với Volume `mailserver_dovecot` trên máy chủ):
+   ```ini
+   plugin {
+     quota_rule = *:storage=100G  # Thay đổi 50G thành dung lượng bạn mong muốn (ví dụ: 100G, 20G)
+   }
+   ```
+   Sau khi lưu, chạy lệnh sau trên máy chủ để áp dụng ngay lập tức (không cần khởi động lại container):
+   ```bash
+   docker exec -it mailserver doveadm reload
+   ```
+
+2. **Cách tra cứu dung lượng và hạn ngạch hiện tại của người dùng**:
+   ```bash
+   docker exec -it mailserver doveadm quota get -u william@smile.taipei
+   ```
+   Terminal sẽ hiển thị ngay lập tức dung lượng hiện đang sử dụng (KB), giới hạn hạn ngạch và phần trăm đã sử dụng.
+
+3. **Cơ chế cảnh báo tức thì khi đạt 95% dung lượng**:
+   Khi dung lượng hòm thư của nhân viên vượt ngưỡng **95%**, công cụ lưu trữ Dovecot sẽ **ngay lập tức kích hoạt sự kiện** để lưu email cảnh báo trực tiếp vào Hộp thư đến (INBOX), nhắc nhở người dùng dọn dẹp thư rác hoặc tệp đính kèm dung lượng lớn; hệ thống tích hợp sẵn **cơ chế làm nguội 90 ngày (3 tháng)** để tránh gửi cảnh báo lặp lại liên tục gây phiền toái cho người dùng.
 

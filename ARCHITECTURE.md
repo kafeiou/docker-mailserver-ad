@@ -260,6 +260,15 @@ You can switch the LLM used by Ollama at any time (e.g. `qwen2.5:7b`, `qwen2.5:3
   * **Lightweight Alternative `qwen2.5:3b`**: ~1.9 GB. Ideal for pure CPU or low-resource hosts (1~2s response).
   * **Large Models & CPU Inference**: The default 180s timeout ensures models like 27B running on pure CPU have enough time to complete inference.
 
+**Example configuration (`docker-compose.yaml`)**:
+```yaml
+    environment:
+      - OLLAMA_HOST=http://10.192.130.184:11434
+      - OLLAMA_MODEL=qwen3.8-200k:latest   # <-- Set desired model name here
+      - OLLAMA_TIMEOUT=180                # Default 180s timeout protection
+```
+After saving, run `docker compose up -d` to immediately apply changes (no image rebuild required).
+
 #### 1. Enable with Date Range (Legacy `#` Command, Timezone: UTC+8 / Asia/Taipei)
 - **To**: `your_email@example.com`
 - **Subject**: `#autoreply 2026-08-25 ~ 2026-08-30 Out of Office / Vacation`
@@ -314,7 +323,7 @@ docker exec -it mailserver telnet localhost 12340 # Quota Service
 
 ## 📬 7. Enterprise Two-Tier Message Recall System
 
-This system features an enterprise two-tier message recall mechanism natively compatible with Microsoft Outlook's "Recall This Message" and mobile `#recall` reply commands, resolving traditional IMAP limitations and recipient curiosity issues.
+This system features an enterprise two-tier message recall mechanism (**native Postfix/Dovecot implementation — no LLM / Ollama required**) natively compatible with Microsoft Outlook's "Recall This Message" and mobile `#recall` reply commands, resolving traditional IMAP limitations and recipient curiosity issues.
 
 ### 🔄 System Architecture Flowchart
 
@@ -420,4 +429,57 @@ RECALL_MAX_HOURS=2         # Layer 2 same-domain expunge time limit in hours
 - **POP3**:
   - During the initial 10-second delay buffer, the email is not yet in the mailbox, so POP3 clients cannot fetch it (100% intercepted).
   - If already downloaded to a local `.pst` file beyond the buffer window, the server copy is expunged, but the local file cannot be deleted remotely (noted in the status report).
+
+---
+
+## 📬 8. First-Login Welcome Email & AD Language Configuration (`preferredLanguage`)
+
+When a user logs in via IMAP/POP3 for the first time, the system reads their Active Directory `preferredLanguage` attribute and automatically delivers a tailored welcome email (with server connection parameters and Outlook, Thunderbird, iOS, and Android setup guides).
+
+**Active Directory `preferredLanguage` Attribute Mapping Table**:
+
+| Target Language | Recommended Standard Value | Tolerant Supported Values (Case-Insensitive) | Template File |
+| :--- | :--- | :--- | :--- |
+| **Traditional Chinese** | `zh-TW` | `tw`, `zh-Hant`, `Hant`, `zh-HK` | `welcome.zh-TW.eml` |
+| **Simplified Chinese** | `zh-CN` | `cn`, `zh-Hans`, `Hans`, `zh-SG` | `welcome.zh-CN.eml` |
+| **English** | `en` | `en-US`, `en-GB`, `eng` | `welcome.en.eml` |
+| **Vietnamese** | `vi` | `vi-VN`, `vn` | `welcome.vi.eml` |
+| **French** | `fr` | `fr-FR`, `fra` | `welcome.fr.eml` |
+| **German** | `de` | `de-DE`, `deu`, `ger` | `welcome.de.eml` |
+| **Japanese** | `ja` | `ja-JP`, `jp`, `jpn` | `welcome.ja.eml` |
+| **Spanish** | `es` | `es-ES`, `spa` | `welcome.es.eml` |
+| **Unset / Empty / Other** | *(Blank)* or e.g. `ko` | Any unsupported language code | **Default English Fallback (`welcome.en.eml`)** |
+
+> **💡 AD Administrator Setup Steps**:
+> 1. Open Windows Server **Active Directory Users and Computers** (`dsa.msc`).
+> 2. In the top menu, select **View** ➔ check **Advanced Features**.
+> 3. Double-click the user ➔ switch to the **Attribute Editor** tab.
+> 4. Locate the `preferredLanguage` attribute, click Edit, enter the desired code (e.g. `zh-TW`, `en`, or `ja`), and save.
+
+---
+
+## 💾 9. Mailbox Quota Management & Customization Guide
+
+This system **enables a 50GB storage quota by default** without requiring any environment variables. Postfix checks Dovecot Quota Policy on port 12340 in real time during the SMTP transaction, automatically rejecting deliveries when a mailbox is full.
+
+1. **How to customize the default quota**:
+   Directly mount or edit `/etc/dovecot/conf.d/90-quota.conf` (corresponding to host volume `mailserver_dovecot`):
+   ```ini
+   plugin {
+     quota_rule = *:storage=100G  # Change 50G to your desired quota (e.g., 100G, 20G)
+   }
+   ```
+   Save the file and run the following command on the host for immediate effect (no container restart required):
+   ```bash
+   docker exec -it mailserver doveadm reload
+   ```
+
+2. **How to inspect user storage usage and quota**:
+   ```bash
+   docker exec -it mailserver doveadm quota get -u william@smile.taipei
+   ```
+   The terminal will display the current storage consumed (KB), quota limit, and percentage used.
+
+3. **95% Capacity Alert Mechanism**:
+   When a user's mailbox usage exceeds **95%**, Dovecot triggers an immediate warning email deposited directly into the user's INBOX. A **90-day cooldown** prevents repeated notification flooding.
 
