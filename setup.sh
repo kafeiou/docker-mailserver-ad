@@ -230,6 +230,17 @@ service pop3-postlogin {
 }
 EOF
   fi
+  if ! grep -q "stats-writer" /etc/dovecot/conf.d/10-master.conf; then
+    cat << 'EOF' >> /etc/dovecot/conf.d/10-master.conf
+
+service stats {
+  unix_listener stats-writer {
+    group = vmail
+    mode = 0660
+  }
+}
+EOF
+  fi
 fi
 
 
