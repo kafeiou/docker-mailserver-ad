@@ -2,7 +2,7 @@ name: Build and Push to Docker Hub
 
 on:
   push:
-    branches: [ "rspamd" ] 
+    branches: [ "master" ] 
     
   schedule:
     # 每個月 1 號的 UTC 02:00（台灣時間每月 1 號上午 10:00）執行一次
