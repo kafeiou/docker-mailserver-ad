@@ -108,50 +108,6 @@ docker compose up -d
 
 ---
 
-### Option 3: Docker CLI Command
-
-1. Create named volumes:
-```bash
-docker volume create mailserver_vmail
-docker volume create mailserver_postfix
-docker volume create mailserver_dovecot
-docker volume create mailserver_welcome
-docker volume create mailserver_log
-docker volume create mailserver_opendkim
-docker volume create mailserver_rspamd_conf
-docker volume create mailserver_rspamd_var
-```
-
-2. Run the container:
-```bash
-docker run --name mailserver \
-  -v /etc/letsencrypt:/etc/letsencrypt \
-  -v mailserver_vmail:/home/vmail \
-  -v mailserver_opendkim:/etc/opendkim \
-  -v mailserver_postfix:/etc/postfix \
-  -v mailserver_dovecot:/etc/dovecot \
-  -v mailserver_welcome:/etc/dovecot/welcome_templates \
-  -v mailserver_rspamd_conf:/etc/rspamd \
-  -v mailserver_rspamd_var:/var/lib/rspamd \
-  -v mailserver_log:/var/log \
-  -p 25:25 -p 110:110 -p 143:143 -p 465:465 -p 587:587 -p 993:993 -p 995:995 -p 4190:4190 -p 11334:11334 \
-  -e DOMAIN_NAME="test.com" \
-  -e HOST_NAME="mail.test.com" \
-  -e HOST_IP="192.168.1.1" \
-  -e SEARCH_BASE="DC=test,DC=com" \
-  -e BIND_DN="CN=ldap,CN=Users,DC=test,DC=com" \
-  -e BIND_PW='your_bind_dn_password' \
-  -e TZ="Asia/Taipei" \
-  -e SPAM_EMAIL="spam@test.com" \
-  -e OLLAMA_HOST="http://192.168.1.100:11434" \
-  -e OLLAMA_MODEL="qwen2.5:7b" \
-  -e OLLAMA_TIMEOUT="180" \
-  -d --restart always --net=host \
-  kafeiou/docker-mailserver-ad:latest
-```
-
----
-
 ## 🛡️ Rspamd Security & Web Management Guide
 For detailed instructions on Rspamd spam filtering, Web UI management (`http://<IP>:11334`, default password: `kafeiou.pw`), Zero-Bounce Quarantine (`SPAM_EMAIL` false-positive rescue), online whitelist/blacklist maps, deep archive inspection, and inbound duplicate email deduplication (`dedup.lua`), please refer to the dedicated **[Rspamd Security Guide (RSPAMD.md)](RSPAMD.md)**.
 

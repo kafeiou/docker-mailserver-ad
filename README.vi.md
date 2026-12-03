@@ -108,50 +108,6 @@ docker compose up -d
 
 ---
 
-### Cách 3: Sử dụng lệnh Docker CLI
-
-1. Tạo các Volume lưu trữ:
-```bash
-docker volume create mailserver_vmail
-docker volume create mailserver_opendkim
-docker volume create mailserver_postfix
-docker volume create mailserver_dovecot
-docker volume create mailserver_welcome
-docker volume create mailserver_rspamd_conf
-docker volume create mailserver_rspamd_var
-docker volume create mailserver_log
-```
-
-2. Khởi chạy container:
-```bash
-docker run --name mailserver \
-  -v /etc/letsencrypt:/etc/letsencrypt \
-  -v mailserver_vmail:/home/vmail \
-  -v mailserver_opendkim:/etc/opendkim \
-  -v mailserver_postfix:/etc/postfix \
-  -v mailserver_dovecot:/etc/dovecot \
-  -v mailserver_welcome:/etc/dovecot/welcome_templates \
-  -v mailserver_rspamd_conf:/etc/rspamd \
-  -v mailserver_rspamd_var:/var/lib/rspamd \
-  -v mailserver_log:/var/log \
-  -p 25:25 -p 110:110 -p 143:143 -p 465:465 -p 587:587 -p 993:993 -p 995:995 -p 4190:4190 -p 11334:11334 \
-  -e DOMAIN_NAME="test.com" \
-  -e HOST_NAME="mail.test.com" \
-  -e HOST_IP="192.168.1.1" \
-  -e SEARCH_BASE="DC=test,DC=com" \
-  -e BIND_DN="CN=ldap,CN=Users,DC=test,DC=com" \
-  -e BIND_PW='your_bind_dn_password' \
-  -e TZ="Asia/Taipei" \
-  -e SPAM_EMAIL="spam@test.com" \
-  -e OLLAMA_HOST="http://192.168.1.100:11434" \
-  -e OLLAMA_MODEL="qwen2.5:7b" \
-  -e OLLAMA_TIMEOUT="180" \
-  -d --restart always --net=host \
-  kafeiou/docker-mailserver-ad:latest
-```
-
----
-
 ## 🛡️ Hướng Dẫn Bảo Mật Rspamd & Web UI
 Để biết chi tiết về lọc thư rác Rspamd, quản trị Web UI (`http://<IP>:11334`, mật khẩu mặc định: `kafeiou.pw`), cách ly Zero-Bounce (`SPAM_EMAIL`), danh sách trắng/đen, quét tệp đính kèm nén và chống trùng lặp email đến (`dedup.lua`), vui lòng xem **[Hướng dẫn Rspamd (RSPAMD.vi.md)](RSPAMD.vi.md)**.
 

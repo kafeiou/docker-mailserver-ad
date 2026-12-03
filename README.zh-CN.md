@@ -108,50 +108,6 @@ docker compose up -d
 
 ---
 
-### 方式三：使用 Docker CLI 命令
-
-1. 创建持久化 Volumes：
-```bash
-docker volume create mailserver_vmail
-docker volume create mailserver_postfix
-docker volume create mailserver_dovecot
-docker volume create mailserver_welcome
-docker volume create mailserver_log
-docker volume create mailserver_opendkim
-docker volume create mailserver_rspamd_conf
-docker volume create mailserver_rspamd_var
-```
-
-2. 启动容器：
-```bash
-docker run --name mailserver \
-  -v /etc/letsencrypt:/etc/letsencrypt \
-  -v mailserver_vmail:/home/vmail \
-  -v mailserver_opendkim:/etc/opendkim \
-  -v mailserver_postfix:/etc/postfix \
-  -v mailserver_dovecot:/etc/dovecot \
-  -v mailserver_welcome:/etc/dovecot/welcome_templates \
-  -v mailserver_rspamd_conf:/etc/rspamd \
-  -v mailserver_rspamd_var:/var/lib/rspamd \
-  -v mailserver_log:/var/log \
-  -p 25:25 -p 110:110 -p 143:143 -p 465:465 -p 587:587 -p 993:993 -p 995:995 -p 4190:4190 -p 11334:11334 \
-  -e DOMAIN_NAME="test.com" \
-  -e HOST_NAME="mail.test.com" \
-  -e HOST_IP="192.168.1.1" \
-  -e SEARCH_BASE="DC=test,DC=com" \
-  -e BIND_DN="CN=ldap,CN=Users,DC=test,DC=com" \
-  -e BIND_PW='your_bind_dn_password' \
-  -e TZ="Asia/Taipei" \
-  -e SPAM_EMAIL="spam@test.com" \
-  -e OLLAMA_HOST="http://192.168.1.100:11434" \
-  -e OLLAMA_MODEL="qwen2.5:7b" \
-  -e OLLAMA_TIMEOUT="180" \
-  -d --restart always --net=host \
-  kafeiou/docker-mailserver-ad:latest
-```
-
----
-
 ## 🛡️ Rspamd 邮件安全防护与 Web 控制台指南
 如需了解 Rspamd 垃圾邮件过滤、Web 控制台操作（`http://<IP>:11334`，默认密码 `kafeiou.pw`）、零退信隔离（`SPAM_EMAIL` 救援）、黑白名单名册、危险附件过滤与进站重复邮件去重（`dedup.lua`），请参阅专属性的 **[Rspamd 防护指南 (RSPAMD.zh-CN.md)](RSPAMD.zh-CN.md)**。
 
