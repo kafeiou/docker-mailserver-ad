@@ -201,22 +201,34 @@ docker exec -it mailserver rspamadm control reload
 - Rspamd 透過本機 Socket `/var/run/clamd.scan/clamd.sock` 自動將所有郵件附件送交 ClamAV 進行木馬與惡意程式掃描。
 - 若附件驗出病毒，將自動標記並依政策進行重寫或隔離處理。
 
-### 📚 貝氏分類器（Bayesian Classifier）訓練
-Rspamd 內建自我學習能力，網管可主動餵入正常信件與垃圾信件進行訓練：
+### 📚 貝氏分類器（Bayesian Classifier）訓練與自動學習
+Rspamd 內建統計學習能力，記憶正常信（Ham）與垃圾信（Spam）的詞彙特徵：
 
-#### 方法 A：透過 Web 控制台介面訓練
-1. 進入 Web 控制台的 **「Scan / Learn」** 分頁。
-2. 將信件原始碼（`.eml` 內容）貼入文字框。
-3. 點選 **「Learn Ham」**（訓練為正常信）或 **「Learn Spam」**（訓練為垃圾信）。
+> 💡 **啟動門檻提醒**：預設需至少學滿 **200 封 Ham + 200 封 Spam**（`min_learns = 200`）才會正式開始打分（`BAYES_SPAM` / `BAYES_HAM`）。可用 `docker exec -it mailserver rspamc stat | grep -iE "learned|bayes"` 查看目前已學習筆數。
 
-#### 方法 B：透過命令列批次訓練
+#### 方法 A：透過 Web 控制台「Scan / Learn」介面
+1. 進入 Web 控制台的 **「Scan / Learn」** 分頁，貼入信件**完整原始碼（含標頭 Header）**。
+2. 依需求點選按鈕：
+   - **Scan message**：純試算分數與命中規則（**不會學習**，適合查誤判原因）。
+   - **Upload Ham (Learn Ham)**：正常信被誤判時，教它這是正常信。
+   - **Upload Spam (Learn Spam)**：遇到漏網之魚時，教它這是垃圾信。
+
+#### 方法 B：透過命令列整個資料夾批次訓練（快速突破 200 封）
 ```bash
-# 訓練正常郵件 (Ham)
-docker exec -it mailserver rspamc learn_ham /path/to/clean_mail.eml
+# 批次訓練正常郵件 (Ham)：直接指向乾淨的員工收件匣目錄
+docker exec -it mailserver rspamc learn_ham /home/vmail/<user@domain>/Maildir/cur/
 
-# 訓練垃圾郵件 (Spam)
-docker exec -it mailserver rspamc learn_spam /path/to/spam_mail.eml
+# 批次訓練垃圾郵件 (Spam)：直接指向確認無誤判的隔離信箱目錄
+docker exec -it mailserver rspamc learn_spam /home/vmail/<SPAM_EMAIL>/Maildir/cur/
 ```
+
+#### 方法 C：啟用全自動學習（`autolearn = true`）
+- **用途**：開啟後，Rspamd 會自動將**明確低分的正常信**學習為 Ham、將**高分垃圾信**學習為 Spam，無需管理員逐封手動餵入，隨收發量累積自動越學越準。
+- **啟用方式**：建立或編輯 `/etc/rspamd/local.d/classifier-bayes.conf` 寫入：
+  ```hcl
+  autolearn = true;
+  ```
+  存檔後重啟容器（`docker restart mailserver`）即可生效（訓練資料會持久化於 Valkey / `mailserver_rspamd_var`）。
 
 ---
 

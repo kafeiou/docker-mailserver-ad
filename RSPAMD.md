@@ -201,22 +201,34 @@ Administrators do not need to edit text files on the server directly. You can ma
 - Rspamd passes all email attachments to ClamAV via `/var/run/clamd.scan/clamd.sock` for virus, worm, and trojan scanning.
 - Infected emails are tagged and quarantined automatically according to policy.
 
-### 📚 Bayesian Classifier Training
-Rspamd features statistical machine learning. Admins can train the classifier using clean mail (Ham) and spam:
+### 📚 Bayesian Classifier Training & Auto-Learning
+Rspamd uses statistical learning to recognize vocabulary patterns of clean mail (Ham) and spam (Spam):
 
-#### Method A: Via Web UI
-1. Go to the **"Scan / Learn"** tab in the Web UI.
-2. Paste the raw email source (`.eml` text).
-3. Click **"Learn Ham"** (for clean mail) or **"Learn Spam"** (for spam).
+> 💡 **Activation Threshold**: By default, Bayes requires at least **200 Ham + 200 Spam** learned messages (`min_learns = 200`) before actively scoring (`BAYES_SPAM` / `BAYES_HAM`). Check progress anytime with `docker exec -it mailserver rspamc stat | grep -iE "learned|bayes"`.
 
-#### Method B: Via CLI Batch Training
+#### Method A: Via Web UI ("Scan / Learn")
+1. Go to the **"Scan / Learn"** tab in the Web UI and paste the **full raw email source (including headers)**.
+2. Choose an action:
+   - **Scan message**: Dry-run score & matched symbols only (**does not learn**; ideal for debugging false positives).
+   - **Upload Ham (Learn Ham)**: Train a falsely flagged legitimate email as clean mail.
+   - **Upload Spam (Learn Spam)**: Train a missed spam email as spam.
+
+#### Method B: Via CLI Folder Batch Training (Quickly Reach 200 Messages)
 ```bash
-# Learn Clean Email (Ham)
-docker exec -it mailserver rspamc learn_ham /path/to/clean_mail.eml
+# Batch-learn clean mail (Ham) from a clean user's inbox
+docker exec -it mailserver rspamc learn_ham /home/vmail/<user@domain>/Maildir/cur/
 
-# Learn Spam Email (Spam)
-docker exec -it mailserver rspamc learn_spam /path/to/spam_mail.eml
+# Batch-learn spam from the confirmed quarantine mailbox
+docker exec -it mailserver rspamc learn_spam /home/vmail/<SPAM_EMAIL>/Maildir/cur/
 ```
+
+#### Method C: Enable Automatic Learning (`autolearn = true`)
+- **What it does**: When enabled, Rspamd automatically trains itself on **clearly low-scoring clean emails** (as Ham) and **high-scoring spam** (as Spam) without manual intervention, continuously improving accuracy over time.
+- **How to enable**: Create or edit `/etc/rspamd/local.d/classifier-bayes.conf`:
+  ```hcl
+  autolearn = true;
+  ```
+  Restart the container (`docker restart mailserver`) to apply (learned data persists in Valkey / `mailserver_rspamd_var`).
 
 ---
 

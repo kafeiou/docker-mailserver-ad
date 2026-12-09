@@ -199,22 +199,34 @@ Quản trị viên không cần truy cập máy chủ sửa tệp cấu hình th
 - Rspamd tự động chuyển toàn bộ tệp đính kèm qua Socket `/var/run/clamd.scan/clamd.sock` để ClamAV quét mã độc và virus.
 - Thư có virus sẽ bị đánh dấu và cách ly tự động theo chính sách.
 
-### 📚 Huấn luyện bộ phân loại Bayes
-Rspamd có khả năng tự học thống kê. Quản trị viên có thể huấn luyện hệ thống bằng thư sạch (Ham) và thư rác (Spam):
+### 📚 Huấn Luyện Bộ Phân Loại Bayes & Tự Động Học
+Rspamd sử dụng học máy thống kê để ghi nhớ đặc trưng từ vựng của thư sạch (Ham) và thư rác (Spam):
 
-#### Cách A: Huấn luyện qua giao diện Web UI
-1. Vào tab **"Scan / Learn"** trên Web UI.
-2. Dán nội dung mã nguồn email (`.eml`).
-3. Nhấp **"Learn Ham"** (thư sạch) hoặc **"Learn Spam"** (thư rác).
+> 💡 **Ngưỡng kích hoạt**: Mặc định Bayes cần học đủ ít nhất **200 thư Ham + 200 thư Spam** (`min_learns = 200`) mới bắt đầu tính điểm (`BAYES_SPAM` / `BAYES_HAM`). Kiểm tra số lượng đã học bằng: `docker exec -it mailserver rspamc stat | grep -iE "learned|bayes"`.
 
-#### Cách B: Huấn luyện hàng loạt qua lệnh CLI
+#### Cách A: Qua Giao Diện Web UI ("Scan / Learn")
+1. Vào tab **"Scan / Learn"** trên Web UI và dán **toàn bộ mã nguồn email (bao gồm Header)**.
+2. Chọn nút tương ứng:
+   - **Scan message**: Chỉ quét thử điểm và quy tắc khớp (**không học**, dùng để kiểm tra nguyên nhân nhận nhầm).
+   - **Upload Ham (Learn Ham)**: Dạy hệ thống đây là thư sạch khi có thư hợp lệ bị chặn nhầm.
+   - **Upload Spam (Learn Spam)**: Dạy hệ thống đây là thư rác khi có thư rác lọt vào hộp thư đến.
+
+#### Cách B: Huấn Luyện Hàng Loạt Cả Thư Mục Qua CLI (Nhanh Đạt Mốc 200 Thư)
 ```bash
-# Huấn luyện thư sạch (Ham)
-docker exec -it mailserver rspamc learn_ham /path/to/clean_mail.eml
+# Huấn luyện hàng loạt thư sạch (Ham) từ hộp thư đến của một người dùng sạch
+docker exec -it mailserver rspamc learn_ham /home/vmail/<user@domain>/Maildir/cur/
 
-# Huấn luyện thư rác (Spam)
-docker exec -it mailserver rspamc learn_spam /path/to/spam_mail.eml
+# Huấn luyện hàng loạt thư rác (Spam) từ hộp thư cách ly đã kiểm chứng
+docker exec -it mailserver rspamc learn_spam /home/vmail/<SPAM_EMAIL>/Maildir/cur/
 ```
+
+#### Cách C: Bật Tự Động Học Hoàn Toàn (`autolearn = true`)
+- **Tác dụng**: Khi bật, Rspamd sẽ tự động dùng **thư sạch điểm thấp rõ rệt** để học thành Ham và **thư rác điểm cao** để học thành Spam mà không cần quản trị viên nạp thủ công từng thư, giúp bộ lọc ngày càng chính xác.
+- **Cách bật**: Tạo hoặc chỉnh sửa `/etc/rspamd/local.d/classifier-bayes.conf`:
+  ```hcl
+  autolearn = true;
+  ```
+  Sau đó khởi động lại container (`docker restart mailserver`) để áp dụng (dữ liệu học được lưu bền vững trong Valkey / `mailserver_rspamd_var`).
 
 ---
 
