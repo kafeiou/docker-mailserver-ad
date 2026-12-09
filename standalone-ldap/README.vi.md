@@ -62,3 +62,13 @@ Trong mục **"User Schema"** của LLDAP Web UI, bạn có thể thêm các thu
 ## 🔒 Lưu Ý Bảo Mật
 - **Cô lập cổng LDAP 389**: `docker-compose.yml` chỉ gắn LDAP vào `127.0.0.1:389:3890` nên cổng 389 không bao giờ bị lộ ra Internet, chỉ `mailserver` trên cùng máy chủ kết nối qua `HOST_IP=127.0.0.1`.
 - **Bảo vệ Web UI (Cổng 17170)**: Trên môi trường thực tế, nên giới hạn cổng `17170` chỉ truy cập qua mạng nội bộ/VPN hoặc đặt sau Reverse Proxy HTTPS (Nginx / Caddy).
+
+---
+
+## 🔐 Tùy Chọn: Phiên Bản LDAPS (Cổng 636 TLS)
+Để kiểm thử hoặc chạy **LDAPS (Cổng 636)** với `ENABLE_LDAPS=true` (mở sẵn `636:6360` cho mạng LAN kiểm thử):
+```bash
+docker compose -f docker-compose.ldaps.yml up -d
+```
+- Dùng chung `/etc/letsencrypt/live/${HOST_NAME}/` giữa LLDAP và MailServer: tự động tạo chứng chỉ tự ký SHA-256 nếu chưa có, và tự động dùng chứng chỉ Let's Encrypt chính thức khi bạn cấp sau này.
+- Sử dụng các volume `mailserver_ldaps_*` tách biệt, không xung đột với bản cổng 389.

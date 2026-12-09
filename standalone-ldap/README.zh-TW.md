@@ -62,3 +62,13 @@ LLDAP 支援在 Web UI 左側 **「User Schema」** 新增自訂屬性，啟用�
 ## 🔒 安全性提醒
 - **LDAP Port 389 安全隔離**：`docker-compose.yml` 預設將 LDAP 僅綁定於 `127.0.0.1:389:3890`，外部網路無法直接探測 389 埠，僅供同主機 `mailserver` 透過 `HOST_IP=127.0.0.1` 存取。
 - **保護 Web UI (Port 17170)**：正式環境建議透過防火牆限制 Port `17170` 僅允許區網／VPN 存取，或掛載於 HTTPS 反向代理（Nginx / Caddy）之後。
+
+---
+
+## 🔐 選用：LDAPS (Port 636 TLS) 加密測試版
+若想測試或啟用 **LDAPS (Port 636)** 與 `ENABLE_LDAPS=true`（同時開放 `636:6360` 供區網其他主機測試）：
+```bash
+docker compose -f docker-compose.ldaps.yml up -d
+```
+- 與 `mailserver` 共用宿主機 `/etc/letsencrypt/live/${HOST_NAME}/`：無憑證時自動補發 10 年期 SHA-256 自簽憑證；日後改用正式 Let's Encrypt 憑證時，LLDAP 與 MailServer 會自動共用新憑證。
+- 使用獨立的 `mailserver_ldaps_*` Volumes，不與標準 389 版互相干擾。

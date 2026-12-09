@@ -62,3 +62,13 @@ You can add custom string attributes under **"User Schema"** in the LLDAP Web UI
 ## 🔒 Security Notes
 - **Local-Only LDAP Port 389**: `docker-compose.yml` binds LDAP strictly to `127.0.0.1:389:3890` so port 389 is never exposed to the public internet—only accessible locally by `mailserver` via `HOST_IP=127.0.0.1`.
 - **Protect Web UI (Port 17170)**: Restrict port `17170` to LAN/VPN via firewall or place it behind an HTTPS reverse proxy (Nginx / Caddy) in production.
+
+---
+
+## 🔐 Optional: LDAPS (Port 636 TLS) Edition
+To test or run **LDAPS (Port 636)** with `ENABLE_LDAPS=true` (also exposing `636:6360` for LAN testing):
+```bash
+docker compose -f docker-compose.ldaps.yml up -d
+```
+- Shares `/etc/letsencrypt/live/${HOST_NAME}/` between LLDAP and MailServer: auto-generates a self-signed SHA-256 certificate if absent, and seamlessly adopts your real Let's Encrypt certificate whenever you issue one.
+- Uses isolated `mailserver_ldaps_*` volumes so it never conflicts with the standard Port 389 stack.

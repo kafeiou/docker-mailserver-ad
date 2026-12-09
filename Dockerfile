@@ -9,6 +9,8 @@ RUN update-crypto-policies --set LEGACY
 RUN rpm --import https://rspamd.com/rpm-stable/gpg.key
 RUN dnf update -y
 RUN dnf -y install git man sudo chrony crontabs postfix-* htop procps-ng ca-certificates unbound valkey rspamd libffi-devel dovecot-pigeonhole python3 opendkim-tools opendkim bind-utils net-tools postfix cyrus-sasl cyrus-sasl-plain cyrus-sasl-md5 clamav clamd clamav-update clamav-devel clamav-scanner-systemd clamav-data clamav-server clamav-server-systemd dovecot supervisor httpd mod_ssl telnet rsyslog vi vim wget rsync glibc-gconv-extra 
+# Restore Rocky Linux 10.2 modern DEFAULT crypto policy (enables TLS 1.3 Post-Quantum Hybrid X25519MLKEM768)
+RUN update-crypto-policies --set DEFAULT
 EXPOSE 25 143 465 587 993 995 4190
 VOLUME ["/etc/postfix","/etc/dovecot/","/etc/letsencrypt","/home/vmail","/var/log","/etc/rspamd","/etc/opendkim","/var/lib/rspamd","/etc/dovecot/welcome_templates"]
 RUN rm -rf /etc/logrotate.d/*

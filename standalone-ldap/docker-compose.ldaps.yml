@@ -1,0 +1,120 @@
+# ==============================================================================
+# Standalone MailServer + LLDAP over LDAPS (Port 636 TLS Edition)
+# ==============================================================================
+# Features:
+#   - Exposes LDAPS on 636:6360 so both mailserver and LAN hosts can test LDAPS.
+#   - Shares host /etc/letsencrypt/live/${HOST_NAME}/ between LLDAP and MailServer:
+#     * If no certificate exists yet, lldap-cert-init auto-generates a 10-year
+#       SHA-256 self-signed certificate there.
+#     * If you later issue a real Let's Encrypt certificate for ${HOST_NAME},
+#       both LLDAP and MailServer automatically use the new certificate.
+#   - Uses isolated mailserver_ldaps_* volumes so it never conflicts with the
+#     standard Port 389 docker-compose.yml stack.
+#
+# Quick Start:
+#   1. cp .env.example .env  (edit domain, password, and LLDAP secrets)
+#   2. docker compose -f docker-compose.ldaps.yml up -d
+#   3. Open http://<SERVER_IP>:17170 to create mail accounts & SPAM_EMAIL.
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  lldap-cert-init:
+    image: alpine/openssl:latest
+    container_name: lldap_cert_init
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        CERT_DIR="/etc/letsencrypt/live/$${HOST_NAME}"
+        if [ ! -f "$${CERT_DIR}/fullchain.pem" ] || [ ! -f "$${CERT_DIR}/privkey.pem" ]; then
+          echo "Generating self-signed SHA-256 certificate in $${CERT_DIR}..."
+          mkdir -p "$${CERT_DIR}"
+          openssl req -x509 -newkey rsa:2048 -sha256 -nodes \
+            -keyout "$${CERT_DIR}/privkey.pem" \
+            -out "$${CERT_DIR}/fullchain.pem" \
+            -days 3650 \
+            -subj "/CN=$${HOST_NAME}"
+          chmod 644 "$${CERT_DIR}/fullchain.pem"
+          chmod 600 "$${CERT_DIR}/privkey.pem"
+        else
+          echo "Existing certificate found in $${CERT_DIR}; skipping generation."
+        fi
+    environment:
+      - HOST_NAME=${HOST_NAME:-mail.test.com}
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt
+
+  lldap:
+    image: lldap/lldap:stable
+    container_name: lldap_ldaps
+    restart: always
+    depends_on:
+      lldap-cert-init:
+        condition: service_completed_successfully
+    ports:
+      # Exposed on host port 636 so LAN clients and mailserver can test LDAPS
+      - "636:6360"
+      # LLDAP Web UI for account & password management
+      - "17170:17170"
+    environment:
+      # UID/GID 0 ensures LLDAP can read root-owned 0600 Let's Encrypt privkey.pem
+      - UID=0
+      - GID=0
+      - TZ=${TZ:-Asia/Taipei}
+      - LLDAP_JWT_SECRET=${LLDAP_JWT_SECRET:?Set LLDAP_JWT_SECRET in .env}
+      - LLDAP_KEY_SEED=${LLDAP_KEY_SEED:?Set LLDAP_KEY_SEED in .env}
+      - LLDAP_LDAP_BASE_DN=${LDAP_BASE_DN:-dc=test,dc=com}
+      - LLDAP_LDAP_USER_DN=${LDAP_ADMIN_USER:-admin}
+      - LLDAP_LDAP_USER_PASS=${LDAP_ADMIN_PASSWORD:?Set LDAP_ADMIN_PASSWORD in .env}
+      - LLDAP_LDAPS_OPTIONS__ENABLED=true
+      - LLDAP_LDAPS_OPTIONS__CERT_FILE=/etc/letsencrypt/live/${HOST_NAME:-mail.test.com}/fullchain.pem
+      - LLDAP_LDAPS_OPTIONS__KEY_FILE=/etc/letsencrypt/live/${HOST_NAME:-mail.test.com}/privkey.pem
+    volumes:
+      - lldap_data:/data
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+
+  mailserver:
+    image: kafeiou/docker-mailserver-ad:latest
+    container_name: mailserver_ldaps
+    restart: always
+    network_mode: host
+    depends_on:
+      - lldap
+    environment:
+      - DOMAIN_NAME=${DOMAIN_NAME:-test.com}
+      - HOST_NAME=${HOST_NAME:-mail.test.com}
+      - HOST_IP=127.0.0.1
+      # Enables LDAPS (Port 636 TLS) in Postfix, Dovecot, and SASL
+      - ENABLE_LDAPS=true
+      - SEARCH_BASE=${LDAP_BASE_DN:-dc=test,dc=com}
+      - BIND_DN=uid=${LDAP_ADMIN_USER:-admin},ou=people,${LDAP_BASE_DN:-dc=test,dc=com}
+      - BIND_PW=${LDAP_ADMIN_PASSWORD:?Set LDAP_ADMIN_PASSWORD in .env}
+      - TZ=${TZ:-Asia/Taipei}
+      - SPAM_EMAIL=${SPAM_EMAIL:-spam@test.com}
+      # Optional: uncomment to enable Ollama AI natural-language out-of-office assistant
+      # - OLLAMA_HOST=http://192.168.1.100:11434
+      # - OLLAMA_MODEL=qwen2.5:7b
+      # - OLLAMA_TIMEOUT=180
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt
+      - mailserver_ldaps_vmail:/home/vmail
+      - mailserver_ldaps_opendkim:/etc/opendkim
+      - mailserver_ldaps_postfix:/etc/postfix
+      - mailserver_ldaps_dovecot:/etc/dovecot
+      - mailserver_ldaps_welcome:/etc/dovecot/welcome_templates
+      - mailserver_ldaps_rspamd_conf:/etc/rspamd
+      - mailserver_ldaps_rspamd_var:/var/lib/rspamd
+      - mailserver_ldaps_log:/var/log
+
+volumes:
+  lldap_data:
+  mailserver_ldaps_vmail:
+  mailserver_ldaps_opendkim:
+  mailserver_ldaps_postfix:
+  mailserver_ldaps_dovecot:
+  mailserver_ldaps_welcome:
+  mailserver_ldaps_rspamd_conf:
+  mailserver_ldaps_rspamd_var:
+  mailserver_ldaps_log:
