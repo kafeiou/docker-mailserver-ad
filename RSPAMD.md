@@ -21,11 +21,12 @@ graph TD
     Analysis --> Score{"Score & Action Evaluation"}
     
     Score -->|Score < 8 points| Clean["[Clean Mail] Pass through ➔ Deliver to User Maildir Inbox"]
-    Score -->|Score 8 ~ 14 points| TagSubject["[Suspicious Mail] rewrite_subject tag"]
-    Score -->|Score ≧ 15 points| Quarantine["[Spam Mail] add_header injects X-Spam: YES"]
-    
-    Quarantine -->|"Postfix milter_header_checks Interception"| Redirect["Automatically REDIRECT to SPAM_EMAIL Quarantine Mailbox"]
+    Score -->|Score 8 ~ 14.9 points| TagSubject["[Suspicious Mail] rewrite_subject tag ➔ Inbox"]
+    Score -->|add_header default 15 ~ 29.9| UserJunk["[Medium Spam] Sieve Dual-Delivery ➔ User Junk (30d auto-purge) + Copy to SPAM_EMAIL"]
+    Score -->|reject default ≧ 30| Quarantine["[High-Score Spam] Zero-Bounce Redirect ➔ SPAM_EMAIL Only (Hidden from User)"]
 ```
+
+> 💡 All action thresholds can be tuned live anytime in Rspamd Web UI under **Configuration ➔ Actions** (no code edits or container restarts required).
 
 ---
 

@@ -21,11 +21,12 @@ graph TD
     Analysis --> Score{"評分與動作判定"}
     
     Score -->|評分 < 8 分| Clean["【正常信件】允許通過 ➔ 派送至使用者 Maildir 收件匣"]
-    Score -->|評分 8 ~ 14 分| TagSubject["【可疑信件】rewrite_subject 加上標記"]
-    Score -->|評分 ≧ 15 分| Quarantine["【垃圾信件】add_header 注入 X-Spam: YES 標頭"]
-    
-    Quarantine -->|"Postfix milter_header_checks 攔截"| Redirect["自動轉送 (REDIRECT) 至 SPAM_EMAIL 集中隔離信箱"]
+    Score -->|評分 8 ~ 14.9 分| TagSubject["【可疑信件】rewrite_subject 加上標記 ➔ 收件匣"]
+    Score -->|add_header 預設 15 ~ 29.9 分| UserJunk["【中度垃圾信】Sieve 雙份分流 ➔ 使用者 Junk (30天自清) + 抄送 SPAM_EMAIL"]
+    Score -->|reject 預設 ≧ 30 分| Quarantine["【高分垃圾信】quarantine_redirect.lua 轉零退信 ➔ 僅導向 SPAM_EMAIL (不進使用者信箱)"]
 ```
+
+> 💡 上述分數門檻皆可在 Rspamd Web UI 的 **「Configuration」➔「Actions」** 隨時動態調整並即時生效（免改程式碼、免重啟容器）。
 
 ---
 

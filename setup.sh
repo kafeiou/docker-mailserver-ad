@@ -107,6 +107,9 @@ fi
 sed -i "s/SPAM_EMAIL/${SPAM_EMAIL}/g" /etc/postfix/milter_header_checks
 sed -i "s/SPAM_EMAIL/${SPAM_EMAIL}/g" /etc/rspamd/kafeiou.d/quarantine_redirect.lua
 sed -i "s/SPAM_EMAIL/${SPAM_EMAIL}/g" /etc/postfix/aliases
+if [ -f "/etc/dovecot/sieve/global/autoreply_handler.sieve" ]; then
+  sed -i "s/SPAM_EMAIL/${SPAM_EMAIL}/g" /etc/dovecot/sieve/global/autoreply_handler.sieve
+fi
 
 
 # -------------------------------------------------------------

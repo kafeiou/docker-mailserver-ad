@@ -21,11 +21,12 @@ graph TD
     Analysis --> Score{"Đánh Giá Điểm & Hành Động"}
     
     Score -->|Điểm < 8| Clean["[Thư Hợp Lệ] Cho phép ➔ Giao vào Maildir Hộp thư đến"]
-    Score -->|Điểm 8 ~ 14| TagSubject["[Thư Nghi Ngờ] rewrite_subject gắn thẻ tiêu đề"]
-    Score -->|Điểm ≧ 15| Quarantine["[Thư Rác] add_header gắn tiêu đề X-Spam: YES"]
-    
-    Quarantine -->|"Postfix milter_header_checks Chặn"| Redirect["Tự động chuyển tiếp (REDIRECT) vào Hòm thư cách ly SPAM_EMAIL"]
+    Score -->|Điểm 8 ~ 14.9| TagSubject["[Thư Nghi Ngờ] rewrite_subject gắn thẻ tiêu đề ➔ Hộp thư đến"]
+    Score -->|add_header mặc định 15 ~ 29.9| UserJunk["[Thư Rác Vừa] Sieve Giao 2 Bản ➔ Junk Người Dùng (tự xóa 30 ngày) + Bản sao SPAM_EMAIL"]
+    Score -->|reject mặc định ≧ 30| Quarantine["[Thư Rác Điểm Cao] Chuyển Hướng Zero-Bounce ➔ Chỉ vào SPAM_EMAIL (Không vào hộp thư người dùng)"]
 ```
+
+> 💡 Tất cả ngưỡng điểm trên đều có thể điều chỉnh trực tiếp bất cứ lúc nào trên Rspamd Web UI tại **Configuration ➔ Actions** (có hiệu lực ngay, không cần sửa mã hay khởi động lại container).
 
 ---
 
