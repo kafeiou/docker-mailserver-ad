@@ -207,7 +207,8 @@ def collect_environment(os_release: Optional[Dict[str, str]] = None) -> Dict[str
     distro_id = os_info.get("ID") or "rocky"
     openssl_ver = _run_cmd(["openssl", "version"]) or "unknown"
     crypto_policy = _run_cmd(["update-crypto-policies", "--show"]) or "unknown"
-    rspamd_ver = _run_cmd(["rspamd", "--version"]) or "unknown"
+    rspamd_ver_raw = _run_cmd(["rspamd", "--version"])
+    rspamd_ver = rspamd_ver_raw.splitlines()[0].strip() if rspamd_ver_raw else "unknown"
     hostname = platform.node() or os.environ.get("HOSTNAME", "unknown")
 
     return {

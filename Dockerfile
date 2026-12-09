@@ -1,4 +1,4 @@
-FROM rockylinux/rockylinux:10.2
+FROM rockylinux/rockylinux:10
 RUN dnf -y  update
 RUN dnf -y install epel-release
 RUN dnf config-manager --set-enabled crb
