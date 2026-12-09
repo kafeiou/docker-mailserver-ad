@@ -179,6 +179,43 @@ if [ -f "/etc/rspamd/local.d/worker-controller.inc" ] && ! grep -q "allow_file_a
   echo "allow_file_and_shm_inputs = false;" >> /etc/rspamd/local.d/worker-controller.inc
   chown _rspamd:_rspamd /etc/rspamd/local.d/worker-controller.inc
 fi
+
+# -------------------------------------------------------------
+# 系統 SBOM (Software Bill of Materials) 啟動生成與 Rspamd Web UI 整合
+# -------------------------------------------------------------
+if [ -f "/usr/lib/dovecot/sieve-pipe/generate_sbom.py" ]; then
+  /usr/bin/python3 /usr/lib/dovecot/sieve-pipe/generate_sbom.py --output /var/lib/rspamd/sbom-cache.json 2>/dev/null || true
+  if [ -f "/var/lib/rspamd/sbom-cache.json" ]; then
+    chown root:_rspamd /var/lib/rspamd/sbom-cache.json
+    chmod 0644 /var/lib/rspamd/sbom-cache.json
+  fi
+fi
+
+# 舊 /etc/rspamd Volume 平滑升級：自動補齊 sbom_map.lua 與 rspamd.local.lua 載入項
+if [ ! -f "/etc/rspamd/kafeiou.d/sbom_map.lua" ] && [ -f "/usr/local/share/kafeiou-sbom/sbom_map.lua" ]; then
+  mkdir -p /etc/rspamd/kafeiou.d
+  cp -f /usr/local/share/kafeiou-sbom/sbom_map.lua /etc/rspamd/kafeiou.d/sbom_map.lua
+  chown _rspamd:_rspamd /etc/rspamd/kafeiou.d/sbom_map.lua
+fi
+if [ -f "/etc/rspamd/rspamd.local.lua" ] && ! grep -q "sbom_map.lua" /etc/rspamd/rspamd.local.lua; then
+  printf '\n-- 註冊系統 SBOM 唯讀 Map（供受密碼保護的 /sbom.html 查詢）\npcall(dofile, "/etc/rspamd/kafeiou.d/sbom_map.lua")\n' >> /etc/rspamd/rspamd.local.lua
+fi
+
+# 冪等注入 SBOM 導覽連結至 Rspamd Web UI (index.html)，升級 Rspamd 後仍可自動恢復
+if [ -f "/usr/share/rspamd/www/index.html" ] && ! grep -q "sbom.html" /usr/share/rspamd/www/index.html; then
+  /usr/bin/python3 -c '
+import re, pathlib
+p = pathlib.Path("/usr/share/rspamd/www/index.html")
+html = p.read_text(encoding="utf-8", errors="replace")
+link = "<li class=\"nav-item\"><a class=\"nav-link\" href=\"sbom.html\" target=\"_blank\" rel=\"noopener\">SBOM</a></li>"
+# Insert before the first </ul> closing the main navbar tab list
+updated, n = re.subn(r"(<ul[^>]*nav-tabs[^>]*>.*?)(</ul>)", r"\1" + link + r"\2", html, count=1, flags=re.S)
+if n == 0:
+    updated, n = re.subn(r"(<ul[^>]*navbar-nav[^>]*>.*?)(</ul>)", r"\1" + link + r"\2", html, count=1, flags=re.S)
+if n > 0:
+    p.write_text(updated, encoding="utf-8")
+' 2>/dev/null || true
+fi
 /usr/sbin/postmap /etc/postfix/aliases
 /usr/sbin/postalias lmdb:/etc/aliases
 # -------------------------------------------------------------

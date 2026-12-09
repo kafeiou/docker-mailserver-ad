@@ -330,3 +330,24 @@ docker exec -it mailserver grep "Duplicate email discarded" /var/log/rspamd/rspa
 | **查看 Rspamd 統計計數器** | `docker exec -it mailserver rspamc stat` |
 | **手動掃描測試單封信件** | `docker exec -it mailserver rspamc symbols < /path/to/mail.eml` |
 | **查詢 Valkey 去重快取清單** | `docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"` |
+| **手動重刷系統 SBOM 快取** | `docker exec -it mailserver python3 /usr/lib/dovecot/sieve-pipe/generate_sbom.py` |
+
+---
+
+## 📦 8. 系統 SBOM（軟體物料清單）外掛與安全更新查詢
+
+本專案在 Rspamd Web 控制台內建了一套**受密碼保護的 SBOM（Software Bill of Materials）檢視外掛**，方便管理者隨時盤點容器內的 OS、核心郵件服務與所有 RPM 套件版本，並一鍵匯出標準清單進行 CVE 漏洞與安全更新檢查。
+
+### 🔍 如何使用
+1. 登入 Rspamd Web UI (`http://<伺服器IP>:11334`) 後，點選頂部導覽列的 **`SBOM`**（或直接開啟 `http://<伺服器IP>:11334/sbom.html`）。
+2. **共用安全認證**：外掛會自動沿用 Rspamd Web UI 的登入密碼（未登入時會要求輸入 Rspamd Controller 密碼），透過 Rspamd 原生受密碼保護的 `/maps` 與 `/getmap` API 讀取 `/var/lib/rspamd/sbom-cache.json`，**絕不將系統套件版本暴露於免驗證的靜態檔案**。
+3. **搜尋與匯出**：
+   - 使用上方搜尋框即時檢索套件（例如輸入 `openssl`、`postfix`、`dovecot`、`rspamd`），符合的分類會自動展開。
+   - 點選 **`Export CycloneDX 1.5 (JSON)`**：匯出含標準 `pkg:rpm/rocky/...` PURL 的 CycloneDX 1.5 檔案，可直接交由 **Trivy / Grype / Dependency-Track** 掃描是否需要安全更新。
+   - 點選 **`Export CSV`**：匯出 Excel 相容清單供資安稽核存查。
+
+### 🛡️ Rspamd 升級相容性保證
+此 SBOM 外掛採**低侵入解耦設計**，未來透過 `dnf update` 或映像重建升級 Rspamd 時**不會受到影響**：
+- **獨立前端頁面**：`/usr/share/rspamd/www/sbom.html` 為單檔零外部依賴頁面，不修改也不依賴 Rspamd 核心 JS。
+- **官方穩定 API**：`/etc/rspamd/kafeiou.d/sbom_map.lua` 僅呼叫 Rspamd 跨版本穩定的官方 `rspamd_config:add_map` 與 `/getmap` 介面，並透過 `pcall` 載入，絕不會影響 Rspamd 主行程啟動。
+- **自動修復導覽列**：即使 Rspamd RPM 升級覆蓋 `/usr/share/rspamd/www/index.html`，容器啟動時 `setup.sh` 會自動冪等補回 `SBOM` 導覽連結（且 `/sbom.html` 網址本身永遠可直接存取）。

@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SBOM - Software Bill of Materials | docker-Postfix-AD</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --border: #dfe3e8;
+      --text: #212529;
+      --muted: #6c757d;
+      --primary: #0d6efd;
+      --primary-hover: #0b5ed7;
+      --success-bg: #d1e7dd;
+      --success-fg: #0f5132;
+      --warn-bg: #fff3cd;
+      --warn-fg: #664d03;
+      --danger-bg: #f8d7da;
+      --danger-fg: #842029;
+      --code-bg: #f1f3f5;
+      --nav-bg: #212529;
+      --nav-fg: #f8f9fa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .navbar {
+      background: var(--nav-bg);
+      color: var(--nav-fg);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .navbar-brand {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      text-decoration: none;
+    }
+    .navbar-links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .navbar-links a, .navbar-links button {
+      color: #dee2e6;
+      text-decoration: none;
+      background: none;
+      border: 1px solid #495057;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .navbar-links a:hover, .navbar-links button:hover {
+      background: #343a40;
+      color: #fff;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .header-bar h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { background: #e9ecef; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 10px 14px;
+      background: #f8f9fa;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .card-header.collapsible {
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-header.collapsible:hover { background: #eef1f4; }
+    .card-body { padding: 14px; }
+    .env-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 10px 20px;
+    }
+    .env-item strong { color: #495057; margin-right: 6px; }
+    code {
+      background: var(--code-bg);
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      word-break: break-all;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #e9ecef;
+      color: #495057;
+    }
+    .label {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .label-ok { background: var(--success-bg); color: var(--success-fg); }
+    .label-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .search-box {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      margin-bottom: 14px;
+      background: var(--card);
+    }
+    .search-box:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.15);
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid #eef0f2;
+      vertical-align: top;
+    }
+    th {
+      background: #fafbfc;
+      font-weight: 600;
+      color: #495057;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8fafc; }
+    .muted { color: var(--muted); }
+    .alert {
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .alert-danger { background: var(--danger-bg); color: var(--danger-fg); border: 1px solid #f5c2c7; }
+    .alert-info { background: #cff4fc; color: #055160; border: 1px solid #b6effb; }
+    .login-card {
+      max-width: 420px;
+      margin: 60px auto;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; margin-bottom: 4px; font-weight: 600; }
+    .form-control {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .hidden { display: none !important; }
+    .chevron { display: inline-block; width: 16px; }
+    .small { font-size: 12px; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a class="navbar-brand" href="sbom.html">Software Bill of Materials (SBOM)</a>
+    <div class="navbar-links">
+      <a href="/">Back to Rspamd Web UI</a>
+      <button type="button" id="btnLogout" class="hidden">Sign Out</button>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Password Login View (Protected by Rspamd Controller Password) -->
+    <div id="loginView" class="card login-card hidden">
+      <div class="card-header">Rspamd Controller Authentication Required</div>
+      <div class="card-body">
+        <p class="subtitle" style="margin-bottom: 12px;">
+          Enter your Rspamd Web UI password to view the container Software Bill of Materials.
+        </p>
+        <div id="loginError" class="alert alert-danger hidden"></div>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="pwdInput">Controller Password</label>
+            <input type="password" id="pwdInput" class="form-control" autocomplete="current-password" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">Sign In</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Main SBOM View -->
+    <div id="mainView" class="hidden">
+      <div class="header-bar">
+        <div>
+          <h1>Software Bill of Materials (SBOM)</h1>
+          <p class="subtitle">
+            Runtime OS, core mail services, custom modules, and installed RPM packages for CVE &amp; security update auditing.
+          </p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="btnReload">Reload</button>
+          <button type="button" class="btn btn-primary" id="btnExportCdx" disabled>Export CycloneDX 1.5 (JSON)</button>
+          <button type="button" class="btn" id="btnExportCsv" disabled>Export CSV</button>
+        </div>
+      </div>
+
+      <div id="statusAlert" class="alert alert-danger hidden"></div>
+
+      <!-- Runtime Environment Summary -->
+      <div class="card">
+        <div class="card-header">
+          <span>Runtime Environment</span>
+          <span class="small muted" id="generatedAt"></span>
+        </div>
+        <div class="card-body">
+          <div class="env-grid" id="envGrid"></div>
+        </div>
+      </div>
+
+      <!-- Global Search -->
+      <input type="search" id="searchInput" class="search-box"
+             placeholder="Search packages, services, versions, licenses, or PURL (e.g. openssl, postfix, dovecot, rspamd)...">
+
+      <!-- Section 1: Core Mail Services -->
+      <div class="card">
+        <div class="card-header collapsible" data-section="core">
+          <span><span class="chevron" id="chev-core">&#9662;</span> Core Mail Services</span>
+          <span class="badge" id="count-core">0</span>
+        </div>
+        <div class="table-wrap" id="body-core">
+          <table>
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>Package</th>
+                <th>Version</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-core"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section 2: Custom Scripts & Lua Modules -->
+      <div class="card">
+        <div class="card-header collapsible" data-section="custom">
+          <span><span class="chevron" id="chev-custom">&#9656;</span> Custom Scripts &amp; Lua Modules</span>
+          <span class="badge" id="count-custom">0</span>
+        </div>
+        <div class="table-wrap hidden" id="body-custom">
+          <table>
+            <thead>
+              <tr>
+                <th>Group</th>
+                <th>Name</th>
+                <th>Updated</th>
+                <th>Status</th>
+                <th>Path</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-custom"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Section 3: System RPM Packages -->
+      <div class="card">
+        <div class="card-header collapsible" data-section="rpm">
+          <span><span class="chevron" id="chev-rpm">&#9656;</span> System RPM Packages</span>
+          <span class="badge" id="count-rpm">0</span>
+        </div>
+        <div class="table-wrap hidden" id="body-rpm">
+          <table>
+            <thead>
+              <tr>
+                <th>Package</th>
+                <th>Version</th>
+                <th>Arch</th>
+                <th>License</th>
+                <th>PURL</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-rpm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="small muted" style="margin-top: 12px;">
+        Tip: SBOM is regenerated automatically on every container startup. To force a live rescan inside a running container, run:
+        <code>docker exec &lt;container&gt; python3 /usr/lib/dovecot/sieve-pipe/generate_sbom.py</code>
+        and click <strong>Reload</strong>.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var state = {
+        password: "",
+        sbom: null,
+        search: "",
+        openSections: { core: true, custom: false, rpm: false }
+      };
+
+      var els = {
+        loginView: document.getElementById("loginView"),
+        loginForm: document.getElementById("loginForm"),
+        loginError: document.getElementById("loginError"),
+        pwdInput: document.getElementById("pwdInput"),
+        mainView: document.getElementById("mainView"),
+        btnLogout: document.getElementById("btnLogout"),
+        btnReload: document.getElementById("btnReload"),
+        btnExportCdx: document.getElementById("btnExportCdx"),
+        btnExportCsv: document.getElementById("btnExportCsv"),
+        statusAlert: document.getElementById("statusAlert"),
+        generatedAt: document.getElementById("generatedAt"),
+        envGrid: document.getElementById("envGrid"),
+        searchInput: document.getElementById("searchInput")
+      };
+
+      function esc(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function getStoredPassword() {
+        try {
+          return sessionStorage.getItem("Password") || sessionStorage.getItem("Credentials") || "";
+        } catch (e) {
+          return "";
+        }
+      }
+
+      function setStoredPassword(pwd) {
+        state.password = pwd;
+        try {
+          if (pwd) {
+            sessionStorage.setItem("Password", pwd);
+          } else {
+            sessionStorage.removeItem("Password");
+          }
+        } catch (e) {}
+      }
+
+      function showLogin(errorMsg) {
+        els.mainView.classList.add("hidden");
+        els.btnLogout.classList.add("hidden");
+        els.loginView.classList.remove("hidden");
+        if (errorMsg) {
+          els.loginError.textContent = errorMsg;
+          els.loginError.classList.remove("hidden");
+        } else {
+          els.loginError.classList.add("hidden");
+        }
+        els.pwdInput.focus();
+      }
+
+      function showMain() {
+        els.loginView.classList.add("hidden");
+        els.mainView.classList.remove("hidden");
+        els.btnLogout.classList.remove("hidden");
+      }
+
+      function showStatusError(msg) {
+        if (msg) {
+          els.statusAlert.textContent = msg;
+          els.statusAlert.classList.remove("hidden");
+        } else {
+          els.statusAlert.classList.add("hidden");
+        }
+      }
+
+      async function fetchSbom(password) {
+        var headers = { "Password": password };
+        var mapsResp = await fetch("/maps?_=" + Date.now(), { headers: headers, cache: "no-store" });
+        if (mapsResp.status === 401 || mapsResp.status === 403) {
+          throw { authError: true, message: "Invalid Rspamd controller password." };
+        }
+        if (!mapsResp.ok) {
+          throw { authError: false, message: "Failed to query Rspamd /maps (HTTP " + mapsResp.status + ")." };
+        }
+        var maps = await mapsResp.json();
+        var sbomMap = null;
+        if (Array.isArray(maps)) {
+          for (var i = 0; i < maps.length; i++) {
+            var uri = String(maps[i].uri || "");
+            if (uri.indexOf("sbom-cache.json") !== -1) {
+              sbomMap = maps[i];
+              break;
+            }
+          }
+        }
+        if (!sbomMap) {
+          throw {
+            authError: false,
+            message: "SBOM map (sbom-cache.json) is not registered in Rspamd. Ensure sbom_map.lua is loaded and restart the container."
+          };
+        }
+
+        var mapResp = await fetch("/getmap?_=" + Date.now(), {
+          headers: { "Password": password, "Map": String(sbomMap.map) },
+          cache: "no-store"
+        });
+        if (mapResp.status === 401 || mapResp.status === 403) {
+          throw { authError: true, message: "Authentication rejected while reading SBOM map." };
+        }
+        if (!mapResp.ok) {
+          throw { authError: false, message: "Failed to read SBOM data from /getmap (HTTP " + mapResp.status + ")." };
+        }
+        return await mapResp.json();
+      }
+
+      function matchesQuery(fields, query) {
+        if (!query) return true;
+        var haystack = fields.join(" ").toLowerCase();
+        return haystack.indexOf(query) !== -1;
+      }
+
+      function renderEnvironment(sbom) {
+        var env = sbom.environment || {};
+        els.generatedAt.textContent = sbom.generated_at ? "Generated: " + sbom.generated_at : "";
+        var items = [
+          ["Application", env.app_name || "docker-Postfix-AD"],
+          ["Operating System", env.os_name || "unknown"],
+          ["Kernel / Arch", (env.kernel || "unknown") + " (" + (env.arch || "unknown") + ")"],
+          ["OpenSSL", env.openssl_version || "unknown"],
+          ["Crypto Policy", env.crypto_policy || "unknown"],
+          ["Rspamd", env.rspamd_version || "unknown"],
+          ["Python", env.python_version || "unknown"],
+          ["Hostname", env.hostname || "unknown"]
+        ];
+        els.envGrid.innerHTML = items.map(function (pair) {
+          return '<div class="env-item"><strong>' + esc(pair[0]) + ':</strong><code>' + esc(pair[1]) + '</code></div>';
+        }).join("");
+      }
+
+      function updateSectionVisibility(key, matchedCount) {
+        var isOpen = state.search ? matchedCount > 0 : state.openSections[key];
+        var body = document.getElementById("body-" + key);
+        var chev = document.getElementById("chev-" + key);
+        if (isOpen) {
+          body.classList.remove("hidden");
+          chev.innerHTML = "&#9662;";
+        } else {
+          body.classList.add("hidden");
+          chev.innerHTML = "&#9656;";
+        }
+      }
+
+      function renderTables() {
+        if (!state.sbom) return;
+        var q = state.search.trim().toLowerCase();
+
+        // 1. Core services
+        var core = (state.sbom.core_services || []).filter(function (x) {
+          return matchesQuery([x.group, x.name, x.version, x.status, x.purl], q);
+        });
+        document.getElementById("count-core").textContent = core.length;
+        document.getElementById("tbody-core").innerHTML = core.length
+          ? core.map(function (x) {
+              var cls = x.status === "INSTALLED" ? "label-ok" : "label-warn";
+              return "<tr>" +
+                "<td>" + esc(x.group) + "</td>" +
+                "<td><code>" + esc(x.name) + "</code></td>" +
+                "<td><code>" + esc(x.version) + "</code></td>" +
+                '<td><span class="label ' + cls + '">' + esc(x.status) + "</span></td>" +
+                "</tr>";
+            }).join("")
+          : '<tr><td colspan="4" class="muted">No matching components.</td></tr>';
+        updateSectionVisibility("core", core.length);
+
+        // 2. Custom components
+        var custom = (state.sbom.custom_components || []).filter(function (x) {
+          return matchesQuery([x.group, x.name, x.version, x.status, x.path], q);
+        });
+        document.getElementById("count-custom").textContent = custom.length;
+        document.getElementById("tbody-custom").innerHTML = custom.length
+          ? custom.map(function (x) {
+              var cls = x.status === "ACTIVE" ? "label-ok" : "label-warn";
+              return "<tr>" +
+                "<td><code>" + esc(x.group) + "</code></td>" +
+                "<td>" + esc(x.name) + "</td>" +
+                "<td><code>" + esc(x.version) + "</code></td>" +
+                '<td><span class="label ' + cls + '">' + esc(x.status) + "</span></td>" +
+                "<td><code>" + esc(x.path) + "</code></td>" +
+                "</tr>";
+            }).join("")
+          : '<tr><td colspan="5" class="muted">No matching components.</td></tr>';
+        updateSectionVisibility("custom", custom.length);
+
+        // 3. RPM packages
+        var rpms = (state.sbom.rpm_packages || []).filter(function (x) {
+          return matchesQuery([x.group, x.name, x.version, x.arch, x.license, x.purl], q);
+        });
+        document.getElementById("count-rpm").textContent = rpms.length;
+        document.getElementById("tbody-rpm").innerHTML = rpms.length
+          ? rpms.map(function (x) {
+              return "<tr>" +
+                "<td><strong>" + esc(x.name) + "</strong></td>" +
+                "<td><code>" + esc(x.version) + "</code></td>" +
+                "<td><code>" + esc(x.arch) + "</code></td>" +
+                "<td>" + esc(x.license || "-") + "</td>" +
+                "<td><code>" + esc(x.purl) + "</code></td>" +
+                "</tr>";
+            }).join("")
+          : '<tr><td colspan="5" class="muted">No matching packages.</td></tr>';
+        updateSectionVisibility("rpm", rpms.length);
+      }
+
+      function buildCycloneDx(sbom) {
+        var env = sbom.environment || {};
+        var components = [
+          {
+            type: "operating-system",
+            name: env.os_name || "Linux",
+            version: env.kernel || "unknown"
+          }
+        ];
+        (sbom.rpm_packages || []).forEach(function (pkg) {
+          var c = {
+            type: "library",
+            group: pkg.group || "",
+            name: pkg.name || "",
+            version: pkg.version || "unknown"
+          };
+          if (pkg.purl) c.purl = pkg.purl;
+          if (pkg.license) c.licenses = [{ license: { name: pkg.license } }];
+          components.push(c);
+        });
+        (sbom.custom_components || []).forEach(function (item) {
+          components.push({
+            type: "file",
+            group: item.group || "custom",
+            name: item.name || "",
+            version: item.version || "bundled"
+          });
+        });
+        var uuid = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : "00000000-0000-4000-8000-" + Date.now().toString(16).padStart(12, "0");
+        return JSON.stringify({
+          bomFormat: "CycloneDX",
+          specVersion: "1.5",
+          serialNumber: "urn:uuid:" + uuid,
+          version: 1,
+          metadata: {
+            timestamp: sbom.generated_at || new Date().toISOString(),
+            component: {
+              type: "application",
+              name: env.app_name || "docker-Postfix-AD",
+              version: env.os_name || "unknown"
+            }
+          },
+          components: components
+        }, null, 2);
+      }
+
+      function csvCell(val) {
+        var s = String(val == null ? "" : val);
+        if (s.indexOf(",") !== -1 || s.indexOf('"') !== -1 || s.indexOf("\n") !== -1) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function buildCsv(sbom) {
+        var rows = [["Category", "Group / Role", "Name", "Version", "Arch / Status", "PURL"]];
+        (sbom.core_services || []).forEach(function (x) {
+          rows.push(["core-service", x.group, x.name, x.version, x.status, x.purl]);
+        });
+        (sbom.custom_components || []).forEach(function (x) {
+          rows.push(["custom", x.group, x.name, x.version, x.status, x.purl]);
+        });
+        (sbom.rpm_packages || []).forEach(function (x) {
+          rows.push(["rpm", x.group, x.name, x.version, x.arch, x.purl]);
+        });
+        return "\uFEFF" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n") + "\r\n";
+      }
+
+      function triggerDownload(filename, content, mimeType) {
+        var blob = new Blob([content], { type: mimeType });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      async function load(password) {
+        els.btnReload.disabled = true;
+        showStatusError("");
+        try {
+          var data = await fetchSbom(password);
+          setStoredPassword(password);
+          state.sbom = data;
+          showMain();
+          renderEnvironment(data);
+          renderTables();
+          els.btnExportCdx.disabled = false;
+          els.btnExportCsv.disabled = false;
+        } catch (err) {
+          if (err && err.authError) {
+            setStoredPassword("");
+            showLogin(err.message);
+          } else {
+            showMain();
+            showStatusError((err && err.message) || "Unable to load SBOM.");
+          }
+        } finally {
+          els.btnReload.disabled = false;
+        }
+      }
+
+      // Event listeners
+      els.loginForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        load(els.pwdInput.value);
+      });
+
+      els.btnLogout.addEventListener("click", function () {
+        setStoredPassword("");
+        state.sbom = null;
+        els.pwdInput.value = "";
+        showLogin("");
+      });
+
+      els.btnReload.addEventListener("click", function () {
+        load(state.password);
+      });
+
+      els.searchInput.addEventListener("input", function () {
+        state.search = els.searchInput.value;
+        renderTables();
+      });
+
+      document.querySelectorAll(".card-header.collapsible").forEach(function (hdr) {
+        hdr.addEventListener("click", function () {
+          var key = hdr.getAttribute("data-section");
+          state.openSections[key] = !state.openSections[key];
+          renderTables();
+        });
+      });
+
+      els.btnExportCdx.addEventListener("click", function () {
+        if (!state.sbom) return;
+        var dateTag = new Date().toISOString().slice(0, 10);
+        triggerDownload("docker-postfix-ad-sbom-cyclonedx-" + dateTag + ".json", buildCycloneDx(state.sbom), "application/json;charset=utf-8");
+      });
+
+      els.btnExportCsv.addEventListener("click", function () {
+        if (!state.sbom) return;
+        var dateTag = new Date().toISOString().slice(0, 10);
+        triggerDownload("docker-postfix-ad-sbom-" + dateTag + ".csv", buildCsv(state.sbom), "text/csv;charset=utf-8");
+      });
+
+      // Auto-login if Rspamd Web UI session already holds Password
+      var saved = getStoredPassword();
+      if (saved) {
+        load(saved);
+      } else {
+        showLogin("");
+      }
+    })();
+  </script>
+</body>
+</html>

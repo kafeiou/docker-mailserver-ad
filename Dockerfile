@@ -21,6 +21,8 @@ COPY sysconfig/ /etc/sysconfig/
 COPY dovecot/ /etc/dovecot/
 COPY opendkim/ /etc/opendkim/
 COPY rspamd/  /etc/rspamd/
+COPY rspamd_www/sbom.html /usr/share/rspamd/www/sbom.html
+COPY rspamd/kafeiou.d/sbom_map.lua /usr/local/share/kafeiou-sbom/sbom_map.lua
 COPY clamd/clamd.d/   /etc/clamd.d/
 COPY setup.sh /setup.sh
 COPY start_dovecot.sh /start_dovecot.sh

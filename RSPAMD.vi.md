@@ -328,3 +328,24 @@ docker exec -it mailserver grep "Duplicate email discarded" /var/log/rspamd/rspa
 | **Xem bộ đếm thống kê** | `docker exec -it mailserver rspamc stat` |
 | **Quét kiểm tra thử 1 tệp EML** | `docker exec -it mailserver rspamc symbols < /path/to/mail.eml` |
 | **Xem bộ nhớ đệm chống trùng lặp Valkey** | `docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"` |
+| **Làm mới bộ nhớ đệm SBOM hệ thống** | `docker exec -it mailserver python3 /usr/lib/dovecot/sieve-pipe/generate_sbom.py` |
+
+---
+
+## 📦 8. Tiện Ích SBOM (Danh Mục Thành Phần Phần Mềm) & Kiểm Tra Cập Nhật Bảo Mật
+
+Dự án tích hợp sẵn **trình xem SBOM (Software Bill of Materials) có bảo vệ bằng mật khẩu** ngay trên Rspamd Web UI, giúp quản trị viên nhanh chóng kiểm kê phiên bản hệ điều hành, dịch vụ email cốt lõi và toàn bộ gói RPM để rà soát lỗ hổng CVE và cập nhật bảo mật.
+
+### 🔍 Cách Sử Dụng
+1. Đăng nhập Rspamd Web UI (`http://<IP_MÁY_CHỦ>:11334`) và nhấp **`SBOM`** trên thanh điều hướng (hoặc truy cập trực tiếp `http://<IP_MÁY_CHỦ>:11334/sbom.html`).
+2. **Dùng chung xác thực Rspamd**: Trang tự động kế thừa mật khẩu phiên đăng nhập Rspamd Web UI (hoặc yêu cầu nhập mật khẩu Rspamd Controller nếu mở trực tiếp). Dữ liệu được đọc qua API `/maps` và `/getmap` có bảo vệ mật khẩu từ `/var/lib/rspamd/sbom-cache.json`—**không bao giờ công khai danh sách gói dưới dạng tệp tĩnh không xác thực**.
+3. **Tìm kiếm & Xuất báo cáo**:
+   - Gõ từ khóa (ví dụ `openssl`, `postfix`, `dovecot`, `rspamd`) vào ô tìm kiếm để lọc tức thì; các mục khớp sẽ tự động mở rộng.
+   - Nhấn **`Export CycloneDX 1.5 (JSON)`** để xuất chuẩn CycloneDX 1.5 kèm PURL `pkg:rpm/rocky/...`, sẵn sàng đưa vào **Trivy / Grype / Dependency-Track** quét lỗ hổng CVE.
+   - Nhấn **`Export CSV`** để xuất bảng tính phục vụ kiểm toán.
+
+### 🛡️ Đảm Bảo Tương Thích Khi Nâng Cấp Rspamd
+Tiện ích SBOM được thiết kế tách biệt hoàn toàn nên **không bị ảnh hưởng khi nâng cấp Rspamd**:
+- **Giao diện độc lập**: `/usr/share/rspamd/www/sbom.html` hoạt động độc lập, không chỉnh sửa hay phụ thuộc vào JS lõi của Rspamd.
+- **API chính thức ổn định**: `/etc/rspamd/kafeiou.d/sbom_map.lua` chỉ sử dụng API chính thức `rspamd_config:add_map` + `/getmap` và được nạp qua `pcall`, không bao giờ làm lỗi tiến trình Rspamd.
+- **Tự khôi phục nút điều hướng**: Nếu bản nâng cấp RPM của Rspamd ghi đè `/usr/share/rspamd/www/index.html`, `setup.sh` sẽ tự động chèn lại liên kết `SBOM` khi khởi động container (và đường dẫn `/sbom.html` luôn truy cập trực tiếp được).

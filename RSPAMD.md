@@ -330,3 +330,24 @@ docker exec -it mailserver grep "Duplicate email discarded" /var/log/rspamd/rspa
 | **View Statistics Counters** | `docker exec -it mailserver rspamc stat` |
 | **Test Scan a Single EML File** | `docker exec -it mailserver rspamc symbols < /path/to/mail.eml` |
 | **Inspect Valkey Dedup Cache** | `docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"` |
+| **Refresh Runtime SBOM Cache** | `docker exec -it mailserver python3 /usr/lib/dovecot/sieve-pipe/generate_sbom.py` |
+
+---
+
+## 📦 8. Built-in SBOM (Software Bill of Materials) Web UI Plugin
+
+This project includes a **password-protected SBOM viewer** integrated with the Rspamd Web UI so administrators can inspect the container OS, core mail services, custom modules, and all installed RPM package versions for CVE and security update auditing.
+
+### 🔍 How to Use
+1. Log in to the Rspamd Web UI (`http://<SERVER_IP>:11334`) and click **`SBOM`** in the top navigation bar (or open `http://<SERVER_IP>:11334/sbom.html` directly).
+2. **Shared Controller Authentication**: The page automatically reuses your Rspamd Web UI session password (or prompts for the Rspamd Controller password if opened directly). Data is fetched exclusively through Rspamd's password-protected `/maps` and `/getmap` APIs from `/var/lib/rspamd/sbom-cache.json`—**package inventories are never exposed as unauthenticated static files**.
+3. **Search & Export**:
+   - Use the live search box (e.g. `openssl`, `postfix`, `dovecot`, `rspamd`) to filter across all sections; matching sections expand automatically.
+   - Click **`Export CycloneDX 1.5 (JSON)`** to download a standard CycloneDX 1.5 SBOM with `pkg:rpm/rocky/...` PURLs—ready for **Trivy, Grype, or Dependency-Track** vulnerability scanning.
+   - Click **`Export CSV`** for spreadsheet / compliance audits.
+
+### 🛡️ Rspamd Upgrade Safety
+The SBOM plugin is decoupled so **future Rspamd upgrades will not break it**:
+- **Standalone UI**: `/usr/share/rspamd/www/sbom.html` is self-contained with zero dependency on Rspamd's internal frontend JS.
+- **Stable Official API**: `/etc/rspamd/kafeiou.d/sbom_map.lua` uses only Rspamd's long-standing `rspamd_config:add_map` + `/getmap` API and is loaded via `pcall`, so it never risks crashing Rspamd.
+- **Self-Healing Navbar Link**: If an Rspamd RPM upgrade overwrites `/usr/share/rspamd/www/index.html`, `setup.sh` idempotently re-injects the `SBOM` navbar link on container startup (and `/sbom.html` always remains directly accessible).

@@ -9,3 +9,6 @@ pcall(dofile, "/etc/rspamd/kafeiou.d/dedup.lua")
 
 -- 載入隔離重定向後處理過濾器 (Postfilter)
 pcall(dofile, "/etc/rspamd/kafeiou.d/quarantine_redirect.lua")
+
+-- 註冊系統 SBOM 唯讀 Map（供受密碼保護的 /sbom.html 查詢）
+pcall(dofile, "/etc/rspamd/kafeiou.d/sbom_map.lua")
