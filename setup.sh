@@ -173,6 +173,12 @@ postmap /etc/postfix/recipient_bcc
 chown -R _rspamd:_rspamd /etc/rspamd/local.d
 chown -R _rspamd:_rspamd /etc/rspamd/kafeiou.d
 chown -R _rspamd:_rspamd /var/lib/rspamd
+
+# 安全加固（舊 Volume 平滑升級）：停用 Rspamd controller 透過非本機 TCP 讀取本機檔案/SHM
+if [ -f "/etc/rspamd/local.d/worker-controller.inc" ] && ! grep -q "allow_file_and_shm_inputs" /etc/rspamd/local.d/worker-controller.inc; then
+  echo "allow_file_and_shm_inputs = false;" >> /etc/rspamd/local.d/worker-controller.inc
+  chown _rspamd:_rspamd /etc/rspamd/local.d/worker-controller.inc
+fi
 /usr/sbin/postmap /etc/postfix/aliases
 /usr/sbin/postalias lmdb:/etc/aliases
 # -------------------------------------------------------------
