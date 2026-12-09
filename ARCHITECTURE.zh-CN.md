@@ -477,3 +477,11 @@ RECALL_MAX_HOURS=2         # 第二层同域名强制抹除有效时限 (小时)
 3. **95% 容量即时警报机制**：
    当员工邮箱使用量冲破 **95%** 时，Dovecot 存储引擎会于进信当下**即时通过事件触发**警报信存入收件箱，提醒同仁清理垃圾邮件或过期大文件；系统内置 **90 天（3 个月）冷却保护**，避免在容量边界反复打扰用户。
 
+4. **垃圾桶与垃圾邮件 30 天自动清理（`15-autoexpunge.conf`）**：
+   - 移入 `Trash` / `Deleted Items` 与 `Junk` / `Spam` 的邮件，自**移入日起算满 30 天**后由 Dovecot 原生自动永久清除（不以原始发信日计算，且不影响 `SPAM_EMAIL` 隔离邮箱的 `INBOX`）。
+   - 若要调整保留天数（如 `60d`、`90d`）或停用（改为 `autoexpunge = 0`），编辑 `/etc/dovecot/conf.d/15-autoexpunge.conf` 后免重启热重载即可：
+     ```bash
+     docker exec -it mailserver vi /etc/dovecot/conf.d/15-autoexpunge.conf
+     docker exec -it mailserver doveadm reload
+     ```
+

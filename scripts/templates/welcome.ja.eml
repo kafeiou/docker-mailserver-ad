@@ -31,7 +31,8 @@ Content-Type: text/html; charset=UTF-8
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0; font-weight: bold;">容量警告および満杯時ポリシー：</td>
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0;">
         • 使用量が <strong>95%</strong> に達した際、不要な大容量メールの整理を促す警告メールが自動送信されます。<br>
-        • 使用量が <strong>100%</strong> に達した場合、データの保全を図るため、新規メールの受信が一時停止されます。
+        • 使用量が <strong>100%</strong> に達した場合、データの保全を図るため、新規メールの受信が一時停止されます。<br>
+        • <strong>ゴミ箱 (Trash)</strong> および <strong>迷惑メール (Junk)</strong> 内のメールは <strong>30 日間</strong>保存後に自動完全削除されます。重要なメールは保管しないでください。
       </td>
     </tr>
     <tr style="background-color: #ebf8ff;">

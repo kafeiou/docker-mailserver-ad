@@ -31,7 +31,8 @@ Content-Type: text/html; charset=UTF-8
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0; font-weight: bold;">容量預警與滿額政策：</td>
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0;">
         • 當使用量達到 <strong>95%</strong> 時，系統會自動發送預警信提醒清理過期大檔。<br>
-        • 若使用量達到 <strong>100%</strong> 滿額，伺服器將暫停收受新信件以防止資料損壞。
+        • 若使用量達到 <strong>100%</strong> 滿額，伺服器將暫停收受新信件以防止資料損壞。<br>
+        • <strong>垃圾桶 (Trash) 與垃圾郵件 (Junk)</strong> 內的信件保留 <strong>30 天</strong>後將自動永久清除，請勿於垃圾桶存放重要信件。
       </td>
     </tr>
     <tr style="background-color: #ebf8ff;">

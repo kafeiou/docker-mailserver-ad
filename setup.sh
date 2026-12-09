@@ -243,6 +243,40 @@ EOF
   fi
 fi
 
+# -------------------------------------------------------------
+# Trash / Junk 30 天自動清理 (Auto-Expunge) 舊 Volume 平滑升級
+# -------------------------------------------------------------
+if [ ! -f "/etc/dovecot/conf.d/15-autoexpunge.conf" ]; then
+  cat << 'EOF' > /etc/dovecot/conf.d/15-autoexpunge.conf
+##
+## Automatic Trash & Junk Cleanup (Auto-Expunge)
+## Permanently removes messages that have been inside Trash / Junk for 30 days
+## (counted from the time moved into Trash/Junk, not the original sent date).
+## Set autoexpunge = 0 to disable, then run: docker exec -it mailserver doveadm reload
+##
+
+namespace inbox {
+  mailbox Trash {
+    autoexpunge = 30d
+  }
+  mailbox Junk {
+    autoexpunge = 30d
+  }
+  mailbox "Deleted Items" {
+    special_use = \Trash
+    auto = no
+    autoexpunge = 30d
+  }
+  mailbox Spam {
+    special_use = \Junk
+    auto = no
+    autoexpunge = 30d
+  }
+}
+EOF
+  chmod 644 /etc/dovecot/conf.d/15-autoexpunge.conf
+fi
+
 
 if [ -d "/etc/dovecot/sieve/global" ]; then
   # Volume 平滑升級：自動將舊版直接呼叫 send_delayed_vacation.py 切換為極速快篩 wrapper

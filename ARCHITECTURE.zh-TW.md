@@ -558,4 +558,12 @@ flowchart TD
 3. **95% 容量即時警報機制**：
    當同仁信箱使用量衝破 **95%** 時，Dovecot 儲存引擎會於進信當下**即時透過事件觸發**警報信存入收件匣，提醒同仁清理垃圾郵件或過期大檔；系統內建 **90 天（3 個月）冷卻保護**，避免在容量邊界反覆打擾使用者。
 
+4. **垃圾桶與垃圾郵件 30 天自動清理（`15-autoexpunge.conf`）**：
+   - 移入 `Trash` / `Deleted Items` 與 `Junk` / `Spam` 的信件，自**移入日起算滿 30 天**後由 Dovecot 原生自動永久清除（不以原始寄信日計算，且不影響 `SPAM_EMAIL` 隔離信箱的 `INBOX`）。
+   - 若要調整保留天數（如 `60d`、`90d`）或停用（改為 `autoexpunge = 0`），編輯 `/etc/dovecot/conf.d/15-autoexpunge.conf` 後免重啟熱重載即可：
+     ```bash
+     docker exec -it mailserver vi /etc/dovecot/conf.d/15-autoexpunge.conf
+     docker exec -it mailserver doveadm reload
+     ```
+
 

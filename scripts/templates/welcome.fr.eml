@@ -31,7 +31,8 @@ Content-Type: text/html; charset=UTF-8
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0; font-weight: bold;">Alerte de seuil et politique de dépassement :</td>
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0;">
         • Lorsque l'utilisation atteint <strong>95%</strong>, une notification d'avertissement automatique est envoyée pour vous rappeler de nettoyer les anciens messages ou volumineux fichiers.<br>
-        • Si l'utilisation atteint <strong>100%</strong> (saturation), le serveur suspendra temporairement la réception de nouveaux e-mails pour protéger l'intégrité des données.
+        • Si l'utilisation atteint <strong>100%</strong> (saturation), le serveur suspendra temporairement la réception de nouveaux e-mails pour protéger l'intégrité des données.<br>
+        • Les messages dans la <strong>Corbeille (Trash)</strong> et les <strong>Indésirables (Junk)</strong> sont supprimés définitivement après <strong>30 jours</strong> ; veuillez ne pas y conserver d'e-mails importants.
       </td>
     </tr>
     <tr style="background-color: #ebf8ff;">

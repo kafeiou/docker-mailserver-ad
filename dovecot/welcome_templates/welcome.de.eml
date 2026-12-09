@@ -31,7 +31,8 @@ Content-Type: text/html; charset=UTF-8
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0; font-weight: bold;">Warnschwelle & Richtlinie bei Vollbelegung:</td>
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0;">
         • Bei Erreichen von <strong>95%</strong> Speicherauslastung sendet das System automatisch eine Warn-E-Mail zur Bereinigung großer oder alter E-Mails.<br>
-        • Bei Erreichen von <strong>100%</strong> (Vollbelegung) pausiert der Server die Annahme eingehender E-Mails, um Datenverlust vorzubeugen.
+        • Bei Erreichen von <strong>100%</strong> (Vollbelegung) pausiert der Server die Annahme eingehender E-Mails, um Datenverlust vorzubeugen.<br>
+        • E-Mails im <strong>Papierkorb (Trash)</strong> und <strong>Junk-Ordner (Junk)</strong> werden nach <strong>30 Tagen</strong> automatisch endgültig gelöscht; bitte bewahren Sie dort keine wichtigen E-Mails auf.
       </td>
     </tr>
     <tr style="background-color: #ebf8ff;">

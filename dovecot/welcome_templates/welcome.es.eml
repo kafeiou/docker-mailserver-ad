@@ -31,7 +31,8 @@ Content-Type: text/html; charset=UTF-8
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0; font-weight: bold;">Alerta de umbral y política de buzón lleno:</td>
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0;">
         • Cuando el uso alcanza el <strong>95%</strong>, se enviará una notificación automática para recordarle limpiar correos antiguos o archivos pesados.<br>
-        • Si el uso alcanza el <strong>100%</strong> (buzón lleno), el servidor pausará la recepción de nuevos correos para proteger la integridad de los datos.
+        • Si el uso alcanza el <strong>100%</strong> (buzón lleno), el servidor pausará la recepción de nuevos correos para proteger la integridad de los datos.<br>
+        • Los mensajes en <strong>Papelera (Trash)</strong> y <strong>Correo no deseado (Junk)</strong> se eliminan permanentemente tras <strong>30 días</strong>; por favor no guarde correos importantes en la Papelera.
       </td>
     </tr>
     <tr style="background-color: #ebf8ff;">

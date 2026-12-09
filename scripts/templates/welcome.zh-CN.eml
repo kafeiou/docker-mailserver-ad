@@ -31,7 +31,8 @@ Content-Type: text/html; charset=UTF-8
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0; font-weight: bold;">容量预警与满额政策：</td>
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0;">
         • 当使用量达到 <strong>95%</strong> 时，系统会自动发送预警邮件提醒清理过期大附件。<br>
-        • 若使用量达到 <strong>100%</strong> 满额，服务器将暂停接收新邮件以防止数据损坏。
+        • 若使用量达到 <strong>100%</strong> 满额，服务器将暂停接收新邮件以防止数据损坏。<br>
+        • <strong>垃圾桶 (Trash) 与垃圾邮件 (Junk)</strong> 内的邮件保留 <strong>30 天</strong>后将自动永久清除，请勿在垃圾桶存放重要邮件。
       </td>
     </tr>
     <tr style="background-color: #ebf8ff;">

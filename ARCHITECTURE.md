@@ -483,3 +483,11 @@ This system **enables a 50GB storage quota by default** without requiring any en
 3. **95% Capacity Alert Mechanism**:
    When a user's mailbox usage exceeds **95%**, Dovecot triggers an immediate warning email deposited directly into the user's INBOX. A **90-day cooldown** prevents repeated notification flooding.
 
+4. **Automatic Trash & Junk Cleanup (`15-autoexpunge.conf`)**:
+   - Messages in `Trash` / `Deleted Items` and `Junk` / `Spam` are automatically and permanently purged **30 days after being moved there** (counted from move time, not original sent date; does not affect the `SPAM_EMAIL` quarantine `INBOX`).
+   - To adjust retention days (e.g., `60d`, `90d`) or disable (`autoexpunge = 0`), edit `/etc/dovecot/conf.d/15-autoexpunge.conf` and reload without restarting:
+     ```bash
+     docker exec -it mailserver vi /etc/dovecot/conf.d/15-autoexpunge.conf
+     docker exec -it mailserver doveadm reload
+     ```
+

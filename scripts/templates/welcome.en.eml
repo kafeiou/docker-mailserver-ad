@@ -31,7 +31,8 @@ Content-Type: text/html; charset=UTF-8
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0; font-weight: bold;">Warning & Over-Quota Policy:</td>
       <td style="padding: 10px 15px; border-bottom: 1px solid #e2e8f0;">
         • When storage reaches <strong>95%</strong>, an automated alert will be sent reminding you to clean up old or large emails.<br>
-        • When storage reaches <strong>100%</strong> (full), the server will temporarily suspend receiving new incoming messages to protect data integrity.
+        • When storage reaches <strong>100%</strong> (full), the server will temporarily suspend receiving new incoming messages to protect data integrity.<br>
+        • Messages in <strong>Trash</strong> and <strong>Junk</strong> are automatically and permanently purged after <strong>30 days</strong>; please do not store important emails in Trash.
       </td>
     </tr>
     <tr style="background-color: #ebf8ff;">

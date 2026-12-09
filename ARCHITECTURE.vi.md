@@ -474,3 +474,11 @@ Hệ thống **mặc định luôn kích hoạt hạn ngạch dung lượng 50GB
 3. **Cơ chế cảnh báo tức thì khi đạt 95% dung lượng**:
    Khi dung lượng hòm thư của nhân viên vượt ngưỡng **95%**, công cụ lưu trữ Dovecot sẽ **ngay lập tức kích hoạt sự kiện** để lưu email cảnh báo trực tiếp vào Hộp thư đến (INBOX), nhắc nhở người dùng dọn dẹp thư rác hoặc tệp đính kèm dung lượng lớn; hệ thống tích hợp sẵn **cơ chế làm nguội 90 ngày (3 tháng)** để tránh gửi cảnh báo lặp lại liên tục gây phiền toái cho người dùng.
 
+4. **Tự động dọn dẹp Thùng rác & Thư rác sau 30 ngày (`15-autoexpunge.conf`)**:
+   - Thư trong `Trash` / `Deleted Items` và `Junk` / `Spam` sẽ tự động bị xóa vĩnh viễn sau **30 ngày kể từ lúc chuyển vào** (không tính theo ngày gửi gốc và không ảnh hưởng tới `INBOX` của hộp thư cách ly `SPAM_EMAIL`).
+   - Để đổi số ngày lưu giữ (vd `60d`, `90d`) hoặc tắt (`autoexpunge = 0`), chỉnh sửa `/etc/dovecot/conf.d/15-autoexpunge.conf` rồi nạp lại không cần khởi động lại container:
+     ```bash
+     docker exec -it mailserver vi /etc/dovecot/conf.d/15-autoexpunge.conf
+     docker exec -it mailserver doveadm reload
+     ```
+
