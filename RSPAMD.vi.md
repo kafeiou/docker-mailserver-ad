@@ -95,6 +95,7 @@ Khi người dùng phản hồi không nhận được thư của đối tác, q
 
 Dự án đã quy tụ toàn bộ các cấu hình tùy biến (danh sách đen/trắng, quy tắc biểu thức chính quy, đuôi tệp nguy hiểm và cách ly chuyển tiếp) vào thư mục `/etc/rspamd/kafeiou.d/` và được nạp tự động thông qua `.include` và `rspamd.local.lua`:
 - **`kafeiou_multimap.conf`**: Định nghĩa danh sách trắng/đen nội bộ, lọc tiêu đề và tệp đính kèm nguy hiểm, được tự động nạp bởi `local.d/multimap.conf`.
+- **`kafeiou_groups.conf`**: Đăng ký nhóm Symbol, điểm mặc định và mô tả (kèm tên tệp danh sách) cho toàn bộ quy tắc tùy biến, được tự động nạp bởi `local.d/groups.conf` giúp quản trị viên tìm kiếm và chỉnh điểm trực tiếp trong thẻ **Symbols** trên Web UI.
 - **`kafeiou_spf.conf`**: Định nghĩa danh sách IP ngoại lệ SPF, được tự động nạp bởi `local.d/spf.conf`.
 - **`kafeiou_regexp.conf`**: Định nghĩa quy tắc Regex tùy biến, được tự động nạp bởi `local.d/regexp.conf`.
 - **`quarantine_redirect.lua`**: Bộ lọc cách ly sau xử lý, được nạp an toàn khi khởi động qua `/etc/rspamd/rspamd.local.lua`.
@@ -105,6 +106,37 @@ Quản trị viên không cần truy cập máy chủ sửa tệp cấu hình th
 1. Đăng nhập `http://<IP_MÁY_CHỦ>:11334`.
 2. Chuyển đến mục **"Configuration" ➔ "Maps"** trên thanh điều hướng.
 3. Nhấp vào danh sách tương ứng để thêm, sửa hoặc xóa. **Cấu hình có hiệu lực ngay sau khi lưu**!
+
+---
+
+### 🎚️ Danh Sách Tùy Biến & Điều Chỉnh Điểm Trực Tuyến (Thẻ `Symbols`)
+
+Toàn bộ quy tắc danh sách tùy biến đã được đăng ký qua `kafeiou_groups.conf` trong nhóm **`kafeiou_custom`** (cùng 5 quy tắc AHBL từ `local.d/multimap.conf` trong nhóm **`ahbl_custom`**).
+
+**Cách tìm kiếm và chỉnh điểm trên Web UI:**
+1. Chọn thẻ **"Symbols"** trên thanh điều hướng.
+2. Nhập **`kafeiou_custom`**, **`ahbl_custom`**, bất kỳ **tên Symbol** nào, hoặc **tên tệp danh sách** (ví dụ: `blacklist.inc`, `bad_extensions.map`) vào ô tìm kiếm.
+3. Chỉnh điểm ở cột bên phải rồi nhấn **Save**—thay đổi sẽ được lưu tự động vào `/var/lib/rspamd/rspamd_dynamic` và **có hiệu lực ngay lập tức** (không cần khởi động lại container).
+
+#### Bảng Đối Chiếu Danh Sách `kafeiou_custom` (`/etc/rspamd/kafeiou.d/`)
+
+| Phân loại | Tên Symbol | Tệp Danh Sách | Điểm Mặc Định | Mô tả |
+| :--- | :--- | :--- | :---: | :--- |
+| **Danh sách trắng** | `LOCAL_WL_DOMAIN` | `local_wl_domain.inc` | `-10.0` | Tên miền người gửi tin cậy |
+| **Danh sách trắng** | `LOCAL_WL_FROM` | `local_wl_from.inc` | `-10.0` | Địa chỉ Email người gửi tin cậy |
+| **Danh sách trắng** | `LOCAL_WL_IP` | `local_wl_ip.inc` | `-10.0` | IP / CIDR nguồn tin cậy |
+| **Danh sách đen** | `CUSTOM_BLOCK_HEADER` | `blacklist.inc` | `40.0` | Chặn tên miền trong tiêu đề From (hỗ trợ Regex) |
+| **Danh sách đen** | `LOCAL_BL_FROM` | `local_bl_from.map.inc` | `15.0` | Email người gửi bị chặn (hỗ trợ Regex) |
+| **Danh sách đen** | `LOCAL_BL_IP` | `local_bl_ip.map.inc` | `15.0` | IP / CIDR nguồn bị chặn (chỉ IP/CIDR thuần, không hỗ trợ Regex) |
+| **Danh sách đen** | `LOCAL_BL_RCPT` | `local_bl_rcpt.map.inc` | `15.0` | Email người nhận bị chặn (hỗ trợ Regex) |
+| **Lọc tiêu đề** | `W_SPAM_SUBJECT` | `w_spam_subject.inc` | `2.0` | Danh sách từ khóa tiêu đề spam 1 (hỗ trợ Regex) |
+| **Lọc tiêu đề** | `W_SPAM_SUBJECT_2` | `w_spam_subject_2.inc` | `2.0` | Danh sách từ khóa tiêu đề spam 2 (hỗ trợ Regex) |
+| **Lọc tiêu đề** | `W_SPAM_SUBJECT_DENY` | `w_spam_subject_deny.inc` | `100.0` | Danh sách chặn tuyệt đối theo tiêu đề (hỗ trợ Regex) |
+| **Lọc nội dung** | `W_CONTENT_SPAM_TEXT` | `content_keywords.map` | `10.0` | Từ khóa rác trong nội dung thư (hỗ trợ Regex) |
+| **Tệp nguy hiểm** | `BAD_ATTACHMENT` | `bad_extensions.map` | `15.0` | Phát hiện phần mở rộng tệp đính kèm nguy hiểm |
+| **Tệp nguy hiểm** | `BAD_ARCHIVE_ATTACHMENT` | `bad_extensions.map` | `15.0` | Phát hiện tệp nguy hiểm bên trong tệp nén |
+
+> 💡 **Ghi chú (nhóm `ahbl_custom`)**: 5 quy tắc AHBL tích hợp trong `local.d/multimap.conf` (`AHBL_SPAMSIGNS_BODY`, `AHBL_SPAMSIGNS_CS`, `AHBL_BADREP_DOMAINS_URL`, `AHBL_SPAMSIGNS_SUBJECT`, `AHBL_SPAMEMAIL_FROM` tại `/etc/rspamd/local.d/ahbl/`) cũng đã được đăng ký và có thể tìm theo `ahbl_custom` trong thẻ **Symbols**.
 
 ---
 

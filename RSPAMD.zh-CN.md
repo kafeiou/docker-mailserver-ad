@@ -95,6 +95,7 @@ docker exec -it mailserver rspamadm control reload
 
 本项目将所有自定义规则（黑白名单、正则规则、危险后缀名与隔离重定向）收敛至专属的 `/etc/rspamd/kafeiou.d/` 目录，并通过低侵入性的 `.include` 与原生 `rspamd.local.lua` 进行解耦加载：
 - **`kafeiou_multimap.conf`**：定义本地黑白名单、主题过滤与危险附件，由 `local.d/multimap.conf` 自动引入。
+- **`kafeiou_groups.conf`**：注册所有自定义规则的 Symbol 群组、默认分数与说明（含对应名册文件名），由 `local.d/groups.conf` 自动引入，让管理员能直接在 Web UI **Symbols** 分页搜索并在线调整分数。
 - **`kafeiou_spf.conf`**：定义 SPF 例外 IP 白名单，由 `local.d/spf.conf` 自动引入。
 - **`kafeiou_regexp.conf`**：定义自定义正则过滤规则，由 `local.d/regexp.conf` 自动引入。
 - **`quarantine_redirect.lua`**：隔离重定向过滤器，由 `/etc/rspamd/rspamd.local.lua` 于启动时安全加载。
@@ -105,6 +106,37 @@ docker exec -it mailserver rspamadm control reload
 1. 登录 `http://<服务器IP>:11334`。
 2. 点击顶部导航栏的 **「Configuration」➔「Maps」** 分页。
 3. 点击对应的名册即可在线新增、删除或修改，**保存后系统实时自动生效**！
+
+---
+
+### 🎚️ 自定义名册与 Symbols 在线调分 (`Symbols` 分页)
+
+所有自定义名册规则均已通过 `kafeiou_groups.conf` 注册于群组 **`kafeiou_custom`**（以及 `local.d/multimap.conf` 的 5 条 AHBL 规则于群组 **`ahbl_custom`**）。
+
+**如何于 Web UI 搜索并调整分数：**
+1. 点击顶部导航栏的 **「Symbols」** 分页。
+2. 在搜索框输入 **`kafeiou_custom`**、**`ahbl_custom`**、任一 **Symbol 名称**，或直接输入 **名册文件名**（例如 `blacklist.inc`、`bad_extensions.map`）。
+3. 直接修改右侧分数并按 **Save**，变更会自动持久化至 `/var/lib/rspamd/rspamd_dynamic` 并**实时生效**（无需重启容器）。
+
+#### `kafeiou_custom` 自定义名册对照表（`/etc/rspamd/kafeiou.d/`）
+
+| 分类 | Symbol 名称 | 对应名册文件 | 默认分数 | 说明 |
+| :--- | :--- | :--- | :---: | :--- |
+| **白名单** | `LOCAL_WL_DOMAIN` | `local_wl_domain.inc` | `-10.0` | 信任发件域名白名单 |
+| **白名单** | `LOCAL_WL_FROM` | `local_wl_from.inc` | `-10.0` | 信任发件人 Email 白名单 |
+| **白名单** | `LOCAL_WL_IP` | `local_wl_ip.inc` | `-10.0` | 信任来源 IP / CIDR 白名单 |
+| **黑名单** | `CUSTOM_BLOCK_HEADER` | `blacklist.inc` | `40.0` | 封锁发件标头域名黑名单（支持 Regex） |
+| **黑名单** | `LOCAL_BL_FROM` | `local_bl_from.map.inc` | `15.0` | 发件人 Email 黑名单（支持 Regex） |
+| **黑名单** | `LOCAL_BL_IP` | `local_bl_ip.map.inc` | `15.0` | 来源 IP / CIDR 黑名单（纯 IP/CIDR，不支持 Regex） |
+| **黑名单** | `LOCAL_BL_RCPT` | `local_bl_rcpt.map.inc` | `15.0` | 收件人 Email 黑名单（支持 Regex） |
+| **主题过滤** | `W_SPAM_SUBJECT` | `w_spam_subject.inc` | `2.0` | 主题关键字过滤清单 1（支持 Regex） |
+| **主题过滤** | `W_SPAM_SUBJECT_2` | `w_spam_subject_2.inc` | `2.0` | 主题关键字过滤清单 2（支持 Regex） |
+| **主题过滤** | `W_SPAM_SUBJECT_DENY` | `w_spam_subject_deny.inc` | `100.0` | 主题强制封锁清单（支持 Regex） |
+| **正文过滤** | `W_CONTENT_SPAM_TEXT` | `content_keywords.map` | `10.0` | 正文垃圾关键字过滤（支持 Regex） |
+| **危险附件** | `BAD_ATTACHMENT` | `bad_extensions.map` | `15.0` | 危险后缀名附件检测 |
+| **危险附件** | `BAD_ARCHIVE_ATTACHMENT` | `bad_extensions.map` | `15.0` | 压缩包内含危险后缀名检测 |
+
+> 💡 **补充（`ahbl_custom` 群组）**：`local.d/multimap.conf` 内置的 5 条 AHBL 规则（`AHBL_SPAMSIGNS_BODY`、`AHBL_SPAMSIGNS_CS`、`AHBL_BADREP_DOMAINS_URL`、`AHBL_SPAMSIGNS_SUBJECT`、`AHBL_SPAMEMAIL_FROM`，对应 `/etc/rspamd/local.d/ahbl/`）亦已一并注册，可直接在 **Symbols** 分页搜索 `ahbl_custom` 调整分数。
 
 ---
 

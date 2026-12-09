@@ -95,6 +95,7 @@ If a colleague reports a missing client email, the administrator can easily reco
 
 All project-specific custom definitions (blacklists, whitelists, regexes, dangerous attachments, and quarantine redirection) are consolidated under `/etc/rspamd/kafeiou.d/` and loaded via non-intrusive `.include` directives and native `rspamd.local.lua`:
 - **`kafeiou_multimap.conf`**: Defines local whitelists/blacklists, subject filters, and dangerous attachments. Automatically included by `local.d/multimap.conf`.
+- **`kafeiou_groups.conf`**: Registers symbol groups, default weights, and descriptions (including map filenames) for all custom rules. Automatically included by `local.d/groups.conf` so admins can search and tune scores directly in the Web UI **Symbols** tab.
 - **`kafeiou_spf.conf`**: Defines SPF whitelist exception IPs. Automatically included by `local.d/spf.conf`.
 - **`kafeiou_regexp.conf`**: Defines custom regex rules. Automatically included by `local.d/regexp.conf`.
 - **`quarantine_redirect.lua`**: Quarantine postfilter, safely loaded on startup by `/etc/rspamd/rspamd.local.lua`.
@@ -105,6 +106,37 @@ Administrators do not need to edit text files on the server directly. You can ma
 1. Log in to `http://<SERVER_IP>:11334`.
 2. Go to **"Configuration" ➔ "Maps"** in the top navigation bar.
 3. Click on the corresponding map to add, delete, or modify entries. **Changes take effect immediately upon saving**!
+
+---
+
+### 🎚️ Custom Maps & Symbols Live Score Tuning (`Symbols` Tab)
+
+All custom map rules are registered via `kafeiou_groups.conf` under the **`kafeiou_custom`** group (and the 5 AHBL rules from `local.d/multimap.conf` under the **`ahbl_custom`** group).
+
+**How to search and tune scores in the Web UI:**
+1. Open the **"Symbols"** tab in the top navigation bar.
+2. Search by **`kafeiou_custom`**, **`ahbl_custom`**, any **Symbol name**, or any **map filename** (e.g. `blacklist.inc`, `bad_extensions.map`).
+3. Edit the score on the right and click **Save**—changes are persisted automatically to `/var/lib/rspamd/rspamd_dynamic` and **take effect immediately** (no container restart required).
+
+#### `kafeiou_custom` Custom Maps Reference (`/etc/rspamd/kafeiou.d/`)
+
+| Category | Symbol Name | Map File | Default Score | Description |
+| :--- | :--- | :--- | :---: | :--- |
+| **Whitelist** | `LOCAL_WL_DOMAIN` | `local_wl_domain.inc` | `-10.0` | Whitelisted sender domains |
+| **Whitelist** | `LOCAL_WL_FROM` | `local_wl_from.inc` | `-10.0` | Whitelisted sender email addresses |
+| **Whitelist** | `LOCAL_WL_IP` | `local_wl_ip.inc` | `-10.0` | Whitelisted source IPs / CIDRs |
+| **Blacklist** | `CUSTOM_BLOCK_HEADER` | `blacklist.inc` | `40.0` | Blocked From-header domains (Regex supported) |
+| **Blacklist** | `LOCAL_BL_FROM` | `local_bl_from.map.inc` | `15.0` | Blacklisted sender emails (Regex supported) |
+| **Blacklist** | `LOCAL_BL_IP` | `local_bl_ip.map.inc` | `15.0` | Blacklisted source IPs / CIDRs (plain IP/CIDR only, no Regex) |
+| **Blacklist** | `LOCAL_BL_RCPT` | `local_bl_rcpt.map.inc` | `15.0` | Blacklisted recipient emails (Regex supported) |
+| **Subject** | `W_SPAM_SUBJECT` | `w_spam_subject.inc` | `2.0` | Custom spam subject keywords list 1 (Regex supported) |
+| **Subject** | `W_SPAM_SUBJECT_2` | `w_spam_subject_2.inc` | `2.0` | Custom spam subject keywords list 2 (Regex supported) |
+| **Subject** | `W_SPAM_SUBJECT_DENY` | `w_spam_subject_deny.inc` | `100.0` | Custom subject deny list (Regex supported) |
+| **Body** | `W_CONTENT_SPAM_TEXT` | `content_keywords.map` | `10.0` | Custom body spam keywords (Regex supported) |
+| **Attachment** | `BAD_ATTACHMENT` | `bad_extensions.map` | `15.0` | Dangerous attachment file extensions |
+| **Attachment** | `BAD_ARCHIVE_ATTACHMENT` | `bad_extensions.map` | `15.0` | Dangerous file extensions inside archives |
+
+> 💡 **Note (`ahbl_custom` group)**: The 5 built-in AHBL rules in `local.d/multimap.conf` (`AHBL_SPAMSIGNS_BODY`, `AHBL_SPAMSIGNS_CS`, `AHBL_BADREP_DOMAINS_URL`, `AHBL_SPAMSIGNS_SUBJECT`, `AHBL_SPAMEMAIL_FROM` backed by `/etc/rspamd/local.d/ahbl/`) are also registered and searchable under `ahbl_custom` in the **Symbols** tab.
 
 ---
 
