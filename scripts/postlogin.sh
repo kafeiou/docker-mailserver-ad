@@ -36,6 +36,9 @@ fi
 
 # 4. 非同步背景派送歡迎信，避免阻塞客戶端連線
 (
+  # 確保全新帳號的主目錄已存在，避免第一次登入時 mkdir 鎖目錄因父目錄不存在而直接退出
+  mkdir -p "$USER_DIR" 2>/dev/null || true
+
   # 原子鎖防併發連線重複派送
   LOCK_DIR="${USER_DIR}/.welcoming_lock"
   if ! mkdir "$LOCK_DIR" 2>/dev/null; then
@@ -73,7 +76,12 @@ fi
     BIND_DN="${BIND_DN:-}"
     BIND_PW="${BIND_PW:-}"
     if [ -n "$SEARCH_BASE" ]; then
-      LDAP_CMD=("ldapsearch" "-x" "-h" "$HOST_IP" "-b" "$SEARCH_BASE" "(|(sAMAccountName=${ACCOUNT})(mail=${USER_EMAIL}))" "preferredLanguage" "mail")
+      if [ "${ENABLE_LDAPS,,}" = "true" ] || [ "${ENABLE_LDAPS}" = "1" ]; then
+        LDAP_URI="ldaps://${HOST_IP}:636"
+      else
+        LDAP_URI="ldap://${HOST_IP}:389"
+      fi
+      LDAP_CMD=("ldapsearch" "-x" "-H" "$LDAP_URI" "-b" "$SEARCH_BASE" "(|(sAMAccountName=${ACCOUNT})(uid=${ACCOUNT})(mail=${USER_EMAIL}))" "preferredLanguage" "mail")
       [ -n "$BIND_DN" ] && [ -n "$BIND_PW" ] && LDAP_CMD+=("-D" "$BIND_DN" "-w" "$BIND_PW")
       LDAP_RES=$("${LDAP_CMD[@]}" 2>/dev/null)
       if [ -z "$LANG_CODE" ]; then
@@ -183,17 +191,20 @@ fi
 
   # 9. 透過 Dovecot 原生工具存入 INBOX
   SAVE_STATUS=0
+  SAVE_ERR=""
   if command -v doveadm >/dev/null 2>&1; then
-    printf "%s" "$CONTENT" | doveadm save -u "$USER_ID" -m INBOX
+    SAVE_ERR=$(printf "%s" "$CONTENT" | doveadm save -u "$USER_ID" -m INBOX 2>&1)
     SAVE_STATUS=$?
   fi
 
-  # 10. 寫入成功後建立標記
+  # 10. 寫入成功後建立標記；若失敗則寫入 maillog 方便排查
   if [ $SAVE_STATUS -eq 0 ]; then
     mkdir -p "$USER_DIR" 2>/dev/null || true
     date +%s > "${USER_DIR}/.welcomed" 2>/dev/null || true
+  else
+    command -v logger >/dev/null 2>&1 && logger -p mail.warning -t postlogin "Welcome email save failed for ${USER_ID} (rc=${SAVE_STATUS}): ${SAVE_ERR}"
   fi
-) &
+) </dev/null >/dev/null 2>&1 &
 
 # 繼續執行 Dovecot 的後續處理 (imap / pop3)
 exec "$@"
