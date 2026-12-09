@@ -1,4 +1,4 @@
-From: Soporte TI <postmaster@${DOMAIN_NAME}>
+From: Administrador del servidor <postmaster@${DOMAIN_NAME}>
 To: ${EMAIL}
 Subject: ¡Bienvenido! Guía de configuración del buzón, cuota de almacenamiento y ajustes de cliente
 Date: ${DATE}
@@ -168,6 +168,6 @@ Content-Type: text/html; charset=UTF-8
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">
-  <p style="font-size: 12px; color: #718096; margin: 0;">Equipo de Soporte TI | Notificación automática del sistema - Por favor no responda directamente a este correo</p>
+  <p style="font-size: 12px; color: #718096; margin: 0;">Administrador del servidor | Notificación automática del sistema - Por favor no responda directamente a este correo</p>
 </body>
 </html>

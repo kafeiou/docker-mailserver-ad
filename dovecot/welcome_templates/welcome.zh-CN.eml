@@ -1,4 +1,4 @@
-From: 信息技术处 <postmaster@${DOMAIN_NAME}>
+From: 服务器管理员 <postmaster@${DOMAIN_NAME}>
 To: ${EMAIL}
 Subject: 欢迎加入！公司电子邮箱使用指南、空间配额与客户端配置说明
 Date: ${DATE}
@@ -168,6 +168,6 @@ Content-Type: text/html; charset=UTF-8
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">
-  <p style="font-size: 12px; color: #718096; margin: 0;">信息技术处 | 系统自动发送，请勿直接回复本邮件</p>
+  <p style="font-size: 12px; color: #718096; margin: 0;">服务器管理员 | 系统自动发送，请勿直接回复本邮件</p>
 </body>
 </html>

@@ -1,4 +1,4 @@
-From: 資訊管理處 <postmaster@${DOMAIN_NAME}>
+From: 伺服器管理員 <postmaster@${DOMAIN_NAME}>
 To: ${EMAIL}
 Subject: 歡迎加入！公司電子郵箱使用指南、空間配額與客戶端設定說明
 Date: ${DATE}
@@ -168,6 +168,6 @@ Content-Type: text/html; charset=UTF-8
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">
-  <p style="font-size: 12px; color: #718096; margin: 0;">資訊管理處 | 系統自動發送，請勿直接回覆本信</p>
+  <p style="font-size: 12px; color: #718096; margin: 0;">伺服器管理員 | 系統自動發送，請勿直接回覆本信</p>
 </body>
 </html>

@@ -1,4 +1,4 @@
-From: IT Support <postmaster@${DOMAIN_NAME}>
+From: Server Administrator <postmaster@${DOMAIN_NAME}>
 To: ${EMAIL}
 Subject: Welcome! Corporate Mailbox Setup Guide, Storage Quota & Client Configuration
 Date: ${DATE}
@@ -168,6 +168,6 @@ Content-Type: text/html; charset=UTF-8
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">
-  <p style="font-size: 12px; color: #718096; margin: 0;">IT Infrastructure Team | System Generated Notification - Please do not reply directly to this email</p>
+  <p style="font-size: 12px; color: #718096; margin: 0;">Server Administrator | System Generated Notification - Please do not reply directly to this email</p>
 </body>
 </html>

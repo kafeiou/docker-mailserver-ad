@@ -1,4 +1,4 @@
-From: Support Informatique <postmaster@${DOMAIN_NAME}>
+From: Administrateur du serveur <postmaster@${DOMAIN_NAME}>
 To: ${EMAIL}
 Subject: Bienvenue ! Guide de configuration, quota de stockage et paramètres client
 Date: ${DATE}
@@ -168,6 +168,6 @@ Content-Type: text/html; charset=UTF-8
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">
-  <p style="font-size: 12px; color: #718096; margin: 0;">Support Informatique | Notification automatique du système - Merci de ne pas répondre à cet e-mail</p>
+  <p style="font-size: 12px; color: #718096; margin: 0;">Administrateur du serveur | Notification automatique du système - Merci de ne pas répondre à cet e-mail</p>
 </body>
 </html>

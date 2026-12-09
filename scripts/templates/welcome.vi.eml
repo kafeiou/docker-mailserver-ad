@@ -1,4 +1,4 @@
-From: Bộ phận CNTT <postmaster@${DOMAIN_NAME}>
+From: Quản trị viên máy chủ <postmaster@${DOMAIN_NAME}>
 To: ${EMAIL}
 Subject: Chào mừng bạn! Hướng dẫn cài đặt hòm thư, hạn mức dung lượng & thiết lập máy khách
 Date: ${DATE}
@@ -168,6 +168,6 @@ Content-Type: text/html; charset=UTF-8
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">
-  <p style="font-size: 12px; color: #718096; margin: 0;">Bộ phận CNTT | Thư thông báo tự động từ hệ thống - Vui lòng không trả lời thư này</p>
+  <p style="font-size: 12px; color: #718096; margin: 0;">Quản trị viên máy chủ | Thư thông báo tự động từ hệ thống - Vui lòng không trả lời thư này</p>
 </body>
 </html>

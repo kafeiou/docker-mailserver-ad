@@ -1,4 +1,4 @@
-From: IT-Support <postmaster@${DOMAIN_NAME}>
+From: Serveradministrator <postmaster@${DOMAIN_NAME}>
 To: ${EMAIL}
 Subject: Willkommen! Postfach-Einrichtungsanleitung, Speicherplatzkontingent & Client-Einstellungen
 Date: ${DATE}
@@ -168,6 +168,6 @@ Content-Type: text/html; charset=UTF-8
   </div>
 
   <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 25px 0 15px 0;">
-  <p style="font-size: 12px; color: #718096; margin: 0;">IT-Infrastruktur-Team | Automatisch generierte Systembenachrichtigung - Bitte nicht antworten</p>
+  <p style="font-size: 12px; color: #718096; margin: 0;">Serveradministrator | Automatisch generierte Systembenachrichtigung - Bitte nicht antworten</p>
 </body>
 </html>
