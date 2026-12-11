@@ -8,3 +8,4 @@ version = 3
 bind = yes
 bind_dn = BIND_DN
 bind_pw = BIND_PW
+timeout = 5

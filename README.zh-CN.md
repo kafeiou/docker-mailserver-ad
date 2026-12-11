@@ -74,7 +74,6 @@ services:
       - BIND_DN=CN=ldap,CN=Users,DC=test,DC=com
       - BIND_PW='your_bind_dn_password'
       - TZ=Asia/Taipei
-      - SPAM_EMAIL=spam@test.com
       # - ALIASES=OU=aliases,DC=test,DC=com
       # - MY_NETWORKS=192.168.1.0/24
       # - OLLAMA_HOST=http://192.168.1.100:11434  # 局域网独立 GPU Ollama 服务器 (支持 4 语系口语请假)
@@ -106,6 +105,34 @@ volumes:
 ```bash
 docker compose up -d
 ```
+
+---
+
+## 👤 内置本地账号（`postmaster` / `spam`）与 `localuser` 管理命令
+
+容器首次启动会**自动创建两个内置本地系统邮箱**（完全独立于 AD/LDAP，即使 AD 有同名账号也一律优先使用内置本地账号，**无需再到 AD/LDAP 手动创建 `spam` 账号**）：
+- **`postmaster@test.com`**：系统管理邮箱（`abuse@`、`mailer-daemon@` 自动转发至此，且每月 2 号自动将上月 `maillog` 与 `secure` 压缩为 `.bz2` 发送至此）。
+- **`spam@test.com`**：Rspamd 垃圾邮件隔离专属邮箱。
+
+### 获取初始随机密码
+首次启动时会各自生成 16 位高强度随机密码，**仅打印在 Docker 日志一次**（硬盘不留明文密码文件）：
+```bash
+docker logs mailserver | grep -A 8 "INITIAL BUILT-IN LOCAL ACCOUNTS"
+```
+
+### 本地账号管理命令 (`localuser`)
+```bash
+# 修改密码（若日后忘记或 docker logs 已清空，直接重置即可）
+docker exec -it mailserver localuser passwd postmaster@test.com
+
+# 额外新增自定义本地账号（独立于 AD/LDAP，即使 AD 维护中也能正常收发）
+docker exec -it mailserver localuser add billing@test.com
+
+# 列出或删除自定义本地账号（内置 postmaster / spam 受保护禁止删除）
+docker exec -it mailserver localuser list
+docker exec -it mailserver localuser del billing@test.com
+```
+> 💡 **纯本地模式（无 LDAP）**：若将环境变量 `HOST_IP` 留空，容器会自动禁用 Postfix / Dovecot 的 LDAP 查询，完全通过 `localuser` 管理的本地账号独立运行。
 
 ---
 

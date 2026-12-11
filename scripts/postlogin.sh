@@ -70,28 +70,24 @@ fi
 
   # 5. 判定使用者語系與真實 Email (8 國語言，保底英文)
   LANG_CODE="${user_lang:-${USER_LANG}}"
-  if command -v ldapsearch >/dev/null 2>&1; then
-    HOST_IP="${HOST_IP:-127.0.0.1}"
-    SEARCH_BASE="${SEARCH_BASE:-}"
+  if command -v ldapsearch >/dev/null 2>&1 && [ -n "${HOST_IP:-}" ] && [ -n "${SEARCH_BASE:-}" ]; then
     BIND_DN="${BIND_DN:-}"
     BIND_PW="${BIND_PW:-}"
-    if [ -n "$SEARCH_BASE" ]; then
-      if [ "${ENABLE_LDAPS,,}" = "true" ] || [ "${ENABLE_LDAPS}" = "1" ]; then
-        LDAP_URI="ldaps://${HOST_IP}:636"
-      else
-        LDAP_URI="ldap://${HOST_IP}:389"
-      fi
-      LDAP_CMD=("ldapsearch" "-x" "-H" "$LDAP_URI" "-b" "$SEARCH_BASE" "(|(sAMAccountName=${ACCOUNT})(uid=${ACCOUNT})(mail=${USER_EMAIL}))" "preferredLanguage" "mail")
-      [ -n "$BIND_DN" ] && [ -n "$BIND_PW" ] && LDAP_CMD+=("-D" "$BIND_DN" "-w" "$BIND_PW")
-      LDAP_RES=$("${LDAP_CMD[@]}" 2>/dev/null)
-      if [ -z "$LANG_CODE" ]; then
-        LANG_CODE=$(echo "$LDAP_RES" | grep -i "^preferredLanguage:" | awk '{print $2}' | tr -d '\r\n')
-      fi
-      LDAP_MAIL=$(echo "$LDAP_RES" | grep -i "^mail:" | awk '{print $2}' | tr -d '\r\n')
-      if [ -n "$LDAP_MAIL" ] && [[ "$LDAP_MAIL" == *"@"* ]]; then
-        USER_EMAIL="$LDAP_MAIL"
-        DOMAIN_NAME="${LDAP_MAIL#*@}"
-      fi
+    if [ "${ENABLE_LDAPS,,}" = "true" ] || [ "${ENABLE_LDAPS}" = "1" ]; then
+      LDAP_URI="ldaps://${HOST_IP}:636"
+    else
+      LDAP_URI="ldap://${HOST_IP}:389"
+    fi
+    LDAP_CMD=("ldapsearch" "-o" "nettimeout=3" "-x" "-H" "$LDAP_URI" "-b" "$SEARCH_BASE" "(|(sAMAccountName=${ACCOUNT})(uid=${ACCOUNT})(mail=${USER_EMAIL}))" "preferredLanguage" "mail")
+    [ -n "$BIND_DN" ] && [ -n "$BIND_PW" ] && LDAP_CMD+=("-D" "$BIND_DN" "-w" "$BIND_PW")
+    LDAP_RES=$("${LDAP_CMD[@]}" 2>/dev/null)
+    if [ -z "$LANG_CODE" ]; then
+      LANG_CODE=$(echo "$LDAP_RES" | grep -i "^preferredLanguage:" | awk '{print $2}' | tr -d '\r\n')
+    fi
+    LDAP_MAIL=$(echo "$LDAP_RES" | grep -i "^mail:" | awk '{print $2}' | tr -d '\r\n')
+    if [ -n "$LDAP_MAIL" ] && [[ "$LDAP_MAIL" == *"@"* ]]; then
+      USER_EMAIL="$LDAP_MAIL"
+      DOMAIN_NAME="${LDAP_MAIL#*@}"
     fi
   fi
 

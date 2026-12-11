@@ -74,7 +74,6 @@ services:
       - BIND_DN=CN=ldap,CN=Users,DC=test,DC=com
       - BIND_PW='your_bind_dn_password'
       - TZ=Asia/Taipei
-      - SPAM_EMAIL=spam@test.com
       # - ALIASES=OU=aliases,DC=test,DC=com
       # - MY_NETWORKS=192.168.1.0/24
       # - OLLAMA_HOST=http://192.168.1.100:11434  # LAN GPU Ollama server for natural language leave
@@ -106,6 +105,34 @@ volumes:
 ```bash
 docker compose up -d
 ```
+
+---
+
+## 👤 Built-in Local Accounts (`postmaster` / `spam`) & `localuser` CLI
+
+Two local system mailboxes are **automatically created on first startup** (independent of AD/LDAP — you no longer need to create a `spam` account in AD/LDAP):
+- **`postmaster@test.com`**: System mailbox (`abuse@` and `mailer-daemon@` forward here automatically, plus monthly `bzip2`-compressed `maillog` & `secure` archives emailed on the 2nd of every month).
+- **`spam@test.com`**: Dedicated Rspamd quarantine mailbox.
+
+### Retrieve Initial Random Passwords
+Random 16-character passwords are generated **once** on first boot and printed only to container logs (never stored in plaintext on disk):
+```bash
+docker logs mailserver | grep -A 8 "INITIAL BUILT-IN LOCAL ACCOUNTS"
+```
+
+### Manage Local Accounts (`localuser`)
+```bash
+# Change password of a built-in or local account (also works if initial logs were cleared)
+docker exec -it mailserver localuser passwd postmaster@test.com
+
+# Add an extra local account (works even if AD/LDAP is offline)
+docker exec -it mailserver localuser add billing@test.com
+
+# List or remove custom local accounts (built-in postmaster/spam are protected from deletion)
+docker exec -it mailserver localuser list
+docker exec -it mailserver localuser del billing@test.com
+```
+> 💡 **Pure Local Mode (No LDAP)**: Leave `HOST_IP` empty to automatically disable LDAP lookups in Postfix/Dovecot and run purely on local accounts managed by `localuser`.
 
 ---
 

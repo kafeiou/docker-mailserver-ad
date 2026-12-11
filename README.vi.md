@@ -74,7 +74,6 @@ services:
       - BIND_DN=CN=ldap,CN=Users,DC=test,DC=com
       - BIND_PW='your_bind_dn_password'
       - TZ=Asia/Taipei
-      - SPAM_EMAIL=spam@test.com
       # - ALIASES=OU=aliases,DC=test,DC=com
       # - MY_NETWORKS=192.168.1.0/24
       # - OLLAMA_HOST=http://192.168.1.100:11434  # Máy chủ GPU Ollama LAN (hỗ trợ xin nghỉ phép bằng văn nói)
@@ -106,6 +105,34 @@ volumes:
 ```bash
 docker compose up -d
 ```
+
+---
+
+## 👤 Tài Khoản Nội Bộ Tích Hợp Sẵn (`postmaster` / `spam`) & Lệnh `localuser`
+
+Container sẽ **tự động tạo sẵn hai hòm thư hệ thống nội bộ** ngay lần khởi chạy đầu tiên (hoàn toàn độc lập với AD/LDAP — **không cần tạo tài khoản `spam` trên AD/LDAP nữa**):
+- **`postmaster@test.com`**: Hòm thư quản trị hệ thống (`abuse@` và `mailer-daemon@` tự động chuyển về đây, đồng thời nhận bản nén `.bz2` của `maillog` & `secure` tháng trước vào ngày mùng 2 hàng tháng).
+- **`spam@test.com`**: Hòm thư cách ly thư rác Rspamd chuyên dụng.
+
+### Lấy Mật Khẩu Ngẫu Nhiên Ban Đầu
+Mật khẩu ngẫu nhiên 16 ký tự chỉ được tạo **một lần duy nhất** và in ra Docker logs (không lưu mật khẩu dạng chữ thuần trên ổ đĩa):
+```bash
+docker logs mailserver | grep -A 8 "INITIAL BUILT-IN LOCAL ACCOUNTS"
+```
+
+### Quản Lý Tài Khoản Nội Bộ (`localuser`)
+```bash
+# Đổi mật khẩu (dùng lệnh này để đặt lại nếu quên hoặc đã xóa logs)
+docker exec -it mailserver localuser passwd postmaster@test.com
+
+# Thêm tài khoản nội bộ bổ sung (hoạt động độc lập ngay cả khi AD/LDAP ngoại tuyến)
+docker exec -it mailserver localuser add billing@test.com
+
+# Liệt kê hoặc xóa tài khoản nội bộ (postmaster / spam tích hợp sẵn được bảo vệ không thể xóa)
+docker exec -it mailserver localuser list
+docker exec -it mailserver localuser del billing@test.com
+```
+> 💡 **Chế độ thuần nội bộ (Không cần LDAP)**: Để trống biến môi trường `HOST_IP` để tự động tắt truy vấn LDAP trên Postfix/Dovecot và vận hành hoàn toàn bằng tài khoản nội bộ `localuser`.
 
 ---
 

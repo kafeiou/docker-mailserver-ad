@@ -83,18 +83,29 @@ class TestMonthlyLogsAndLocalUser(unittest.TestCase):
     def test_config_wiring(self):
         aliases = (ROOT / "postfix_config" / "aliases").read_text(encoding="utf-8")
         self.assertIn("mailer-daemon  postmaster", aliases)
-        self.assertIn("postmaster     SPAM_EMAIL", aliases)
         self.assertIn("abuse          postmaster", aliases)
+        self.assertNotIn("postmaster     SPAM_EMAIL", aliases)
         self.assertNotIn("\nroot ", aliases)
 
         main_cf = (ROOT / "postfix_config" / "main.cf").read_text(encoding="utf-8")
         self.assertIn("virtual_mailbox_maps = lmdb:/etc/postfix/local_mailboxes, ldap:/etc/postfix/ldap-users.cf", main_cf)
+
+        for ldap_cf in ("ldap-users.cf", "ldap-aliases.cf", "ldap-local_only.cf", "ldap-local_only2.cf"):
+            txt = (ROOT / "postfix_config" / ldap_cf).read_text(encoding="utf-8")
+            self.assertIn("timeout = 5", txt, f"Missing timeout = 5 in {ldap_cf}")
 
         auth_conf = (ROOT / "dovecot" / "conf.d" / "10-auth.conf").read_text(encoding="utf-8")
         self.assertLess(
             auth_conf.index("!include auth-passwdfile.conf.ext"),
             auth_conf.index("!include auth-ldap.conf.ext"),
         )
+
+        localuser_sh = (ROOT / "scripts" / "localuser.sh").read_text(encoding="utf-8")
+        self.assertIn("built-in system account and cannot be deleted", localuser_sh)
+
+        postlogin_sh = (ROOT / "scripts" / "postlogin.sh").read_text(encoding="utf-8")
+        self.assertIn('"-o" "nettimeout=3"', postlogin_sh)
+        self.assertNotIn('HOST_IP="${HOST_IP:-127.0.0.1}"', postlogin_sh)
 
         logrotate = (ROOT / "logrotate.d" / "syslog-monthly").read_text(encoding="utf-8")
         self.assertIn("/var/log/maillog", logrotate)
@@ -104,6 +115,9 @@ class TestMonthlyLogsAndLocalUser(unittest.TestCase):
 
         setup_sh = (ROOT / "setup.sh").read_text(encoding="utf-8")
         self.assertIn("0 6 2 * * root /usr/bin/python3 /usr/lib/dovecot/sieve-pipe/send_monthly_logs.py", setup_sh)
+        self.assertIn("INITIAL BUILT-IN LOCAL ACCOUNTS", setup_sh)
+        self.assertIn("Pure Local Mode (LDAP disabled)", setup_sh)
+        self.assertIn('SPAM_EMAIL="spam@${DOMAIN_NAME}"', setup_sh)
 
 
 if __name__ == "__main__":

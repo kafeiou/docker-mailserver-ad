@@ -127,11 +127,6 @@
             </div>
 
             <div class="col-md-6">
-              <label for="inputSpamEmail" class="form-label font-weight-bold" data-i18n="spamEmail">SPAM_EMAIL</label>
-              <input type="email" class="form-control" id="inputSpamEmail" data-i18n-placeholder="placeholderSpam" placeholder="spam@test.com" required>
-            </div>
-
-            <div class="col-md-6">
               <label for="inputPermitNetwork" class="form-label" data-i18n="permitNetwork">Permit Trusted Networks (optional)</label>
               <input type="text" class="form-control" id="inputPermitNetwork" data-i18n-placeholder="placeholderPermitNetwork" placeholder="192.168.1.0/24">
             </div>
@@ -470,7 +465,6 @@
         var aliases = $("#inputAliases").val().trim();
         var domain = $("#inputDomain").val().trim();
         var mailServerName = $("#inputMailServerName").val().trim();
-        var spamEmail = $("#inputSpamEmail").val().trim();
         var permitNetwork = $("#inputPermitNetwork").val().trim();
         var timeZone = $("#inputTimeZone").val().trim() || "Asia/Taipei";
         var enableLdaps = $("#inputEnableLdaps").is(":checked") ? "true" : "false";
@@ -529,7 +523,6 @@
           " -e BIND_DN='" + bindDn + "' \\\n" +
           " -e BIND_PW='<span class=\"text-danger fw-bold\">your_bind_dn_password</span>' \\\n" +
           " -e TZ='" + timeZone + "' \\\n" +
-          " -e SPAM_EMAIL='" + spamEmail + "' \\\n" +
           cliOptional +
           " -d --restart always --net=host \\\n " +
           image + "\n";
@@ -563,7 +556,6 @@
           " -e BIND_DN='" + bindDn + "' \\\n" +
           " -e BIND_PW='<span class=\"text-danger fw-bold\">your_bind_dn_password</span>' \\\n" +
           " -e TZ='" + timeZone + "' \\\n" +
-          " -e SPAM_EMAIL='" + spamEmail + "' \\\n" +
           cliOptional +
           " --label=disable -d --restart always --net=host \\\n " +
           podmanImage + "\n";
@@ -575,8 +567,7 @@
           "      - SEARCH_BASE='" + searchBase + "'\n" +
           "      - BIND_DN='" + bindDn + "'\n" +
           "      - BIND_PW='<span class=\"text-danger fw-bold\">your_bind_dn_password</span>'\n" +
-          "      - TZ='" + timeZone + "'\n" +
-          "      - SPAM_EMAIL='" + spamEmail + "'\n";
+          "      - TZ='" + timeZone + "'\n";
         
         if (enableLdaps === "true") {
           composeEnv += "      - ENABLE_LDAPS='true'\n";

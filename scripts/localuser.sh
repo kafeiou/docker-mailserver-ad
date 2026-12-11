@@ -35,7 +35,7 @@ EOF
 validate_email() {
   local email="$1"
   if [[ ! "$email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
-    echo "ERROR: Invalid email format '$email'. Must be full address like postmaster@example.com" >&2
+    echo "ERROR: Invalid email format '$email'. Must be full address like postmaster@test.com" >&2
     exit 1
   fi
 }
@@ -184,6 +184,14 @@ cmd_del() {
   [ -n "$email" ] || { usage; exit 1; }
   validate_email "$email"
   ensure_files
+
+  local lower_email lower_domain
+  lower_email="$(printf '%s' "$email" | tr '[:upper:]' '[:lower:]')"
+  lower_domain="$(printf '%s' "${DOMAIN_NAME:-}" | tr '[:upper:]' '[:lower:]')"
+  if [ -n "$lower_domain" ] && { [ "$lower_email" = "postmaster@${lower_domain}" ] || [ "$lower_email" = "spam@${lower_domain}" ]; }; then
+    echo "ERROR: '$email' is a built-in system account and cannot be deleted. Use 'localuser passwd $email' to change its password." >&2
+    exit 1
+  fi
 
   if ! grep -qiE "^${email}:" "$PASSWD_FILE"; then
     echo "ERROR: Local user '$email' does not exist." >&2

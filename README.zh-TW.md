@@ -74,7 +74,6 @@ services:
       - BIND_DN=CN=ldap,CN=Users,DC=test,DC=com
       - BIND_PW='your_bind_dn_password'
       - TZ=Asia/Taipei
-      - SPAM_EMAIL=spam@test.com
       # - ALIASES=OU=aliases,DC=test,DC=com
       # - MY_NETWORKS=192.168.1.0/24
       # - OLLAMA_HOST=http://192.168.1.100:11434  # 區網獨立 GPU Ollama 伺服器 (支援 4 語系口語請假)
@@ -106,6 +105,34 @@ volumes:
 ```bash
 docker compose up -d
 ```
+
+---
+
+## 👤 內建本機帳號（`postmaster` / `spam`）與 `localuser` 管理指令
+
+容器首次啟動會**自動建立兩個內建本機系統信箱**（完全獨立於 AD/LDAP，就算 AD 有同名帳號也一律優先使用內建本機帳號，**無需再到 AD/LDAP 手動建立 `spam` 帳號**）：
+- **`postmaster@test.com`**：系統管理信箱（`abuse@`、`mailer-daemon@` 自動導向此信箱，且每月 2 號自動將上月 `maillog` 與 `secure` 壓縮為 `.bz2` 寄送至此）。
+- **`spam@test.com`**：Rspamd 垃圾信隔離專屬信箱。
+
+### 取得初始隨機密碼
+首次啟動時會各自產生 16 碼高強度隨機密碼，**僅印出於 Docker 日誌一次**（硬碟不留明文密碼檔）：
+```bash
+docker logs mailserver | grep -A 8 "INITIAL BUILT-IN LOCAL ACCOUNTS"
+```
+
+### 本機帳號管理指令 (`localuser`)
+```bash
+# 修改密碼（若日後忘記或 docker logs 已清空，直接重設即可）
+docker exec -it mailserver localuser passwd postmaster@test.com
+
+# 額外新增自訂本機帳號（獨立於 AD/LDAP，即使 AD 維護中也能收發信）
+docker exec -it mailserver localuser add billing@test.com
+
+# 列出或刪除自訂本機帳號（內建 postmaster / spam 受保護禁止刪除）
+docker exec -it mailserver localuser list
+docker exec -it mailserver localuser del billing@test.com
+```
+> 💡 **純本機模式（無 LDAP）**：若環境變數將 `HOST_IP` 留空，容器會自動停用 Postfix / Dovecot 的 LDAP 查詢，完全改以 `localuser` 管理的本機帳號獨立運作。
 
 ---
 

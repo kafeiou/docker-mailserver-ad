@@ -8,3 +8,4 @@ result_format = local_only2
 bind = yes
 bind_dn = BIND_DN
 bind_pw = BIND_PW
+timeout = 5

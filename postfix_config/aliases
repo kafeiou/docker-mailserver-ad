@@ -4,7 +4,6 @@
 #
 
 mailer-daemon  postmaster
-postmaster     SPAM_EMAIL
 abuse          postmaster
 
 #### example ####

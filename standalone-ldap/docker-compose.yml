@@ -6,7 +6,9 @@
 #   2. Edit .env (domain, admin password, and LLDAP secrets)
 #   3. docker compose up -d
 #   4. Open http://<SERVER_IP>:17170 (login with LDAP_ADMIN_USER / LDAP_ADMIN_PASSWORD)
-#      to create mail accounts and the SPAM_EMAIL quarantine mailbox.
+#      to create your regular user mail accounts.
+#      (postmaster@ and spam@ are built-in local accounts; check `docker logs mailserver`
+#      for their one-time initial random passwords.)
 #
 # Full guide: README.md / README.zh-TW.md / README.zh-CN.md / README.vi.md
 # ==============================================================================
@@ -51,7 +53,6 @@ services:
       - BIND_DN=uid=${LDAP_ADMIN_USER:-admin},ou=people,${LDAP_BASE_DN:-dc=test,dc=com}
       - BIND_PW=${LDAP_ADMIN_PASSWORD:?Set LDAP_ADMIN_PASSWORD in .env}
       - TZ=${TZ:-Asia/Taipei}
-      - SPAM_EMAIL=${SPAM_EMAIL:-spam@test.com}
       # Optional: uncomment to enable Ollama AI natural-language out-of-office assistant
       # - OLLAMA_HOST=http://192.168.1.100:11434
       # - OLLAMA_MODEL=qwen2.5:7b

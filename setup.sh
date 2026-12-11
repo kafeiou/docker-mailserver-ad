@@ -1,5 +1,17 @@
 #!/bin/bash 
 
+if [ -z "${DOMAIN_NAME}" ] && [ -f "/etc/postfix/domains" ]; then
+  DETECTED_DOMAIN=$(head -n 1 /etc/postfix/domains 2>/dev/null | tr -d '\r\n ')
+  if [ -n "${DETECTED_DOMAIN}" ] && [ "${DETECTED_DOMAIN}" != "DOMAIN_NAME" ]; then
+    DOMAIN_NAME="${DETECTED_DOMAIN}"
+  fi
+fi
+
+if [ -z "${DOMAIN_NAME}" ]; then
+  echo "ERROR: DOMAIN_NAME environment variable is required! Exiting..." >&2
+  exit 1
+fi
+
 if [ -n "${DOMAIN_NAME}" ]; then
  sed -i "s/DOMAIN_NAME/${DOMAIN_NAME}/g" /etc/postfix/main.cf
  sed -i "s/DOMAIN_NAME/${DOMAIN_NAME}/g" /etc/postfix/local-host-names
@@ -99,10 +111,8 @@ else
  sed -i "s/\,MY_NETWORKS/ /g" /etc/postfix/main.cf
 fi
 
-if [ -z "${SPAM_EMAIL}" ]; then
-  echo "ERROR: SPAM_EMAIL environment variable is required! Exiting..." >&2
-  exit 1
-fi
+# 內建系統隔離信箱（固定為本機帳號 spam@<DOMAIN_NAME>，不再依賴 SPAM_EMAIL 環境變數或 LDAP）
+SPAM_EMAIL="spam@${DOMAIN_NAME}"
 
 sed -i "s/SPAM_EMAIL/${SPAM_EMAIL}/g" /etc/postfix/milter_header_checks
 sed -i "s/SPAM_EMAIL/${SPAM_EMAIL}/g" /etc/rspamd/kafeiou.d/quarantine_redirect.lua
@@ -247,6 +257,80 @@ chmod 644 /etc/postfix/local_mailboxes
 /usr/sbin/postmap /etc/postfix/local_mailboxes
 if [ -f "/etc/postfix/main.cf" ] && ! grep -q "local_mailboxes" /etc/postfix/main.cf; then
   sed -i 's|^virtual_mailbox_maps\s*=\s*|virtual_mailbox_maps = lmdb:/etc/postfix/local_mailboxes, |' /etc/postfix/main.cf
+fi
+
+# 自動初始化內建本機帳號 (postmaster@<DOMAIN_NAME> 與 spam@<DOMAIN_NAME>)
+# 僅在帳號尚未建立時隨機產生 16 碼強密碼並印出於 docker logs（硬碟不留明文密碼）
+BUILTIN_CREATED=""
+for BUILTIN_USER in "postmaster@${DOMAIN_NAME}" "spam@${DOMAIN_NAME}"; do
+  if ! grep -qiE "^${BUILTIN_USER}:" /etc/dovecot/local-users; then
+    RAND_PW=$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 16)
+    if [ -x "/usr/local/bin/localuser" ]; then
+      DOMAIN_NAME="${DOMAIN_NAME}" SPAM_EMAIL="${SPAM_EMAIL}" /usr/local/bin/localuser add "${BUILTIN_USER}" "${RAND_PW}" >/dev/null 2>&1 || true
+      BUILTIN_CREATED="${BUILTIN_CREATED}  ${BUILTIN_USER}  |  Password: ${RAND_PW}\n"
+    fi
+  fi
+done
+
+if [ -n "${BUILTIN_CREATED}" ]; then
+  echo "========================================================================="
+  echo "  INITIAL BUILT-IN LOCAL ACCOUNTS (shown ONCE on first initialization)"
+  echo "-------------------------------------------------------------------------"
+  printf "%b" "${BUILTIN_CREATED}"
+  echo "-------------------------------------------------------------------------"
+  echo "  Change password anytime: docker exec -it <container> localuser passwd <email>"
+  echo "========================================================================="
+fi
+
+# -------------------------------------------------------------
+# LDAP 連線模式切換（可逆式純本機模式 & 斷線逾時防護）
+# -------------------------------------------------------------
+if [ -z "${HOST_IP}" ]; then
+  echo "[INFO] HOST_IP is empty — running in Pure Local Mode (LDAP disabled)."
+  if [ -f "/etc/postfix/main.cf" ]; then
+    sed -i -E 's|^virtual_mailbox_maps\s*=.*|virtual_mailbox_maps = lmdb:/etc/postfix/local_mailboxes|' /etc/postfix/main.cf
+    sed -i -E 's|^virtual_alias_maps\s*=.*|virtual_alias_maps = lmdb:/etc/postfix/aliases|' /etc/postfix/main.cf
+    sed -i -E 's|^([[:space:]]*)(check_sender_access ldap:/etc/postfix/ldap-local_only\.cf,)|\1# [no-ldap] \2|' /etc/postfix/main.cf
+    sed -i -E 's|^([[:space:]]*)(check_recipient_access ldap:/etc/postfix/ldap-local_only2\.cf,)|\1# [no-ldap] \2|' /etc/postfix/main.cf
+  fi
+  if [ -f "/etc/dovecot/conf.d/10-auth.conf" ]; then
+    sed -i -E 's|^!include auth-ldap\.conf\.ext|# [no-ldap] !include auth-ldap.conf.ext|' /etc/dovecot/conf.d/10-auth.conf
+  fi
+else
+  # 若先前處於純本機模式，自動還原 LDAP 查詢設定
+  if [ -f "/etc/postfix/main.cf" ]; then
+    if ! grep -q "ldap:/etc/postfix/ldap-users.cf" /etc/postfix/main.cf; then
+      sed -i -E 's|^virtual_mailbox_maps\s*=.*|virtual_mailbox_maps = lmdb:/etc/postfix/local_mailboxes, ldap:/etc/postfix/ldap-users.cf|' /etc/postfix/main.cf
+    fi
+    if [ -n "${ALIASES}" ] && ! grep -q "ldap:/etc/postfix/ldap-aliases.cf" /etc/postfix/main.cf; then
+      sed -i -E 's|^virtual_alias_maps\s*=.*|virtual_alias_maps = lmdb:/etc/postfix/aliases,ldap:/etc/postfix/ldap-aliases.cf|' /etc/postfix/main.cf
+    fi
+    sed -i -E 's|# \[no-ldap\] (check_sender_access ldap:/etc/postfix/ldap-local_only\.cf,)|\1|' /etc/postfix/main.cf
+    sed -i -E 's|# \[no-ldap\] (check_recipient_access ldap:/etc/postfix/ldap-local_only2\.cf,)|\1|' /etc/postfix/main.cf
+  fi
+  if [ -f "/etc/dovecot/conf.d/10-auth.conf" ]; then
+    sed -i -E 's|^# \[no-ldap\] !include auth-ldap\.conf\.ext|!include auth-ldap.conf.ext|' /etc/dovecot/conf.d/10-auth.conf
+  fi
+  # 舊 Volume 平滑升級：確保 Postfix LDAP 查詢設定 timeout = 5
+  for lcf in /etc/postfix/ldap-users.cf /etc/postfix/ldap-aliases.cf /etc/postfix/ldap-local_only.cf /etc/postfix/ldap-local_only2.cf; do
+    if [ -f "$lcf" ] && ! grep -qE '^timeout\s*=' "$lcf"; then
+      echo "timeout = 5" >> "$lcf"
+    fi
+  done
+  # 非阻斷式 3 秒 LDAP 連線健康檢查（連不通僅印警告，不阻擋啟動）
+  LDAP_CHECK_PORT=389
+  if [ "${ENABLE_LDAPS,,}" = "true" ] || [ "${ENABLE_LDAPS}" = "1" ]; then
+    LDAP_CHECK_PORT=636
+  fi
+  LDAP_FIRST_HOST=$(printf '%s' "${HOST_IP}" | awk '{print $1}')
+  if ! timeout 3 bash -c "</dev/tcp/${LDAP_FIRST_HOST}/${LDAP_CHECK_PORT}" >/dev/null 2>&1; then
+    echo "========================================================================="
+    echo "[WARNING] Cannot reach LDAP server at ${LDAP_FIRST_HOST}:${LDAP_CHECK_PORT} (3s timeout)."
+    echo "  - Built-in local accounts (postmaster/spam) & localuser accounts still work."
+    echo "  - AD/LDAP users will receive temporary 451 deferrals until LDAP recovers."
+    echo "  - If you do not use LDAP, leave HOST_IP empty to enable Pure Local Mode."
+    echo "========================================================================="
+  fi
 fi
 
 # -------------------------------------------------------------
