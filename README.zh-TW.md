@@ -149,7 +149,8 @@ docker exec -it mailserver maildomain list
 # 新增附屬網域（自動完成 Postfix/OpenDKIM/Rspamd 設定、建置 postmaster/spam 並印出 DNS 紀錄）
 docker exec -it mailserver maildomain add test2.com
 
-# 查詢任一網域可直接複製貼上的 DNS 紀錄（MX、SPF、DKIM TXT、DMARC）
+# 查詢主網域（不帶參數）或任一附屬網域的完整 DNS 紀錄（MX、SPF、DKIM TXT、DMARC）
+docker exec -it mailserver maildomain dkim
 docker exec -it mailserver maildomain dkim test2.com
 
 # 稽核本機設定一致性與即時 DNS 解析狀態

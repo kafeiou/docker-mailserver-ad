@@ -149,7 +149,8 @@ docker exec -it mailserver maildomain list
 # Add a secondary domain (configures Postfix, OpenDKIM, Rspamd, postmaster/spam & prints DNS records)
 docker exec -it mailserver maildomain add test2.com
 
-# Print copy-paste DNS records (MX, SPF, DKIM TXT, DMARC) for any domain
+# Print copy-paste DNS records (MX, SPF, DKIM TXT, DMARC) for the primary domain or any secondary domain
+docker exec -it mailserver maildomain dkim
 docker exec -it mailserver maildomain dkim test2.com
 
 # Audit local config & live DNS records (MX / SPF / DKIM)

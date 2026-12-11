@@ -149,7 +149,8 @@ docker exec -it mailserver maildomain list
 # Thêm tên miền phụ (tự cấu hình Postfix/OpenDKIM/Rspamd, tạo postmaster/spam và in bản ghi DNS)
 docker exec -it mailserver maildomain add test2.com
 
-# Xem bản ghi DNS (MX, SPF, DKIM TXT, DMARC) của bất kỳ tên miền nào
+# Xem bản ghi DNS đầy đủ (MX, SPF, DKIM TXT, DMARC) của tên miền chính (không cần tham số) hoặc tên miền phụ
+docker exec -it mailserver maildomain dkim
 docker exec -it mailserver maildomain dkim test2.com
 
 # Kiểm tra cấu hình nội bộ và truy vấn DNS thực tế
