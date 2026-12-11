@@ -498,3 +498,28 @@ Hệ thống hỗ trợ quản lý nhiều tên miền email trên cùng một c
   - `maildomain add <domain>` tự tạo `postmaster_<domain>` (`postmaster@<domain>`, nhận `abuse@` & `mailer-daemon@`) và `spam_<domain>` (`spam@<domain>`).
   - Rspamd (`quarantine_redirect.lua`) và Dovecot Sieve (`autoreply_handler.sieve`) tự động chuyển thư rác về đúng `spam@<domain>` của tên miền người nhận.
 - **Xóa an toàn**: `maildomain del <domain>` gỡ cấu hình, khóa DKIM và tài khoản nội bộ của tên miền phụ nhưng giữ nguyên dữ liệu thư tại `/home/vmail/*@<domain>`; tên miền `PRIMARY` được bảo vệ không thể xóa.
+
+
+---
+
+## 🗂️ Xoay Vòng & Lưu Trữ Nhật Ký Hàng Tháng (`maillog` / `secure` ➔ `postmaster`)
+
+Dịch vụ `crond` chạy độc lập bên trong container qua `supervisord` (không phụ thuộc crontab máy chủ host) đảm nhiệm xoay vòng và gửi báo cáo nhật ký định kỳ:
+
+- **Xoay vòng hàng tháng (`/etc/logrotate.d/syslog-monthly`)**: Cả `/var/log/maillog` và `/var/log/secure` đều xoay vòng **hàng tháng**, lưu giữ **12 tháng** (`dateext` + `dateyesterday`), nén **`bzip2` (`.bz2`)** và gửi tín hiệu `HUP` tới `rsyslogd`.
+- **Lịch gửi định kỳ (`/etc/cron.d/kafeiou-monthly-logs`)**: Chạy vào **06:00 ngày mùng 2 hàng tháng** (`0 6 2 * *`), gọi `/usr/lib/dovecot/sieve-pipe/send_monthly_logs.py` gửi bản nén `.bz2` của tháng trước đến `postmaster@<DOMAIN_NAME>`.
+- **Giới hạn dung lượng tệp đính kèm**: Mặc định `LOG_REPORT_MAX_MB=0` (không giới hạn riêng, tuân theo `message_size_limit` của Postfix); có thể đặt giới hạn qua `-e LOG_REPORT_MAX_MB=50`.
+
+### Lệnh Kiểm Tra & Xác Minh
+```bash
+# 1. Kiểm tra trạng thái crond, tệp lịch và nhật ký cron
+docker exec -it mailserver supervisorctl status crond
+docker exec -it mailserver cat /etc/cron.d/kafeiou-monthly-logs
+docker exec -it mailserver tail -n 20 /var/log/cron
+
+# 2. Chạy thử quy tắc logrotate (chỉ mô phỏng, không cắt tệp thật)
+docker exec -it mailserver logrotate -d /etc/logrotate.d/syslog-monthly
+
+# 3. Chạy thử trình gửi nhật ký (bỏ --dry-run để gửi thư thử tới postmaster)
+docker exec -it mailserver python3 /usr/lib/dovecot/sieve-pipe/send_monthly_logs.py --dry-run
+```

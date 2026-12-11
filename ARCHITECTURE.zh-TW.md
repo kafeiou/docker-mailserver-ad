@@ -583,3 +583,28 @@ flowchart TD
   - `maildomain add <domain>` 自動建立脫鉤本機帳號 `postmaster_<domain>`（`postmaster@<domain>`，承接 `abuse@` 與 `mailer-daemon@`）及 `spam_<domain>`（`spam@<domain>`）。
   - Rspamd（`quarantine_redirect.lua` 的 `reject` 層級）與 Dovecot Sieve（`autoreply_handler.sieve` 的 `add header` 層級）皆依收件人網域自動分流至該網域專屬的 `spam@<domain>` 隔離信箱。
 - **安全刪除防呆**：`maildomain del <domain>` 清理附屬網域設定、DKIM 金鑰與內建認證帳號，但保留 `/home/vmail/*@<domain>` 信件檔；主網域受保護禁止刪除。
+
+
+---
+
+## 🗂️ 每月系統日誌輪替與自動歸檔 (`maillog` / `secure` ➔ `postmaster`)
+
+容器內由 `supervisord` 獨立常駐 `crond`（完全不依賴 Host 主機 crontab），自動完成系統日誌輪替與歸檔寄送：
+
+- **每月輪替（`/etc/logrotate.d/syslog-monthly`）**：`/var/log/maillog` 與 `/var/log/secure` 統一改為**每月輪替**、保留 **12 個月**（`dateext` + `dateyesterday`），以 **`bzip2`（`.bz2`）** 壓縮並於 `postrotate` 發送 `HUP` 通知 `rsyslogd`。
+- **定期寄送排程（`/etc/cron.d/kafeiou-monthly-logs`）**：於**每月 2 號 06:00**（`0 6 2 * *`）自動執行 `/usr/lib/dovecot/sieve-pipe/send_monthly_logs.py`，將上一個月的 `.bz2` 壓縮檔寄送至主網域 `postmaster@<DOMAIN_NAME>` 信箱。
+- **附件大小上限**：預設 `LOG_REPORT_MAX_MB=0`（不額外設限，直接交由 Postfix `message_size_limit` 控制）；若需自訂上限可透過環境變數 `-e LOG_REPORT_MAX_MB=50` 覆蓋。
+
+### 驗證與除錯指令
+```bash
+# 1. 確認 crond 狀態、排程內容與 cron 執行日誌
+docker exec -it mailserver supervisorctl status crond
+docker exec -it mailserver cat /etc/cron.d/kafeiou-monthly-logs
+docker exec -it mailserver tail -n 20 /var/log/cron
+
+# 2. 乾跑測試 logrotate 規則（僅模擬、不會真的切檔）
+docker exec -it mailserver logrotate -d /etc/logrotate.d/syslog-monthly
+
+# 3. 乾跑測試寄送腳本（移除 --dry-run 即可實寄一封測試信至 postmaster）
+docker exec -it mailserver python3 /usr/lib/dovecot/sieve-pipe/send_monthly_logs.py --dry-run
+```

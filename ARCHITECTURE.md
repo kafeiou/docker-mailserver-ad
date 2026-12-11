@@ -507,3 +507,28 @@ This mail server supports hosting multiple domains on a single container while r
   - `maildomain add <domain>` creates decoupled local accounts `postmaster_<domain>` (`postmaster@<domain>`, receiving `abuse@` and `mailer-daemon@`) and `spam_<domain>` (`spam@<domain>`).
   - Rspamd (`quarantine_redirect.lua`, `reject` tier) and Dovecot Sieve (`autoreply_handler.sieve`, `add header` tier) dynamically route quarantined spam to each recipient domain's own `spam@<domain>` mailbox.
 - **Safe Removal**: `maildomain del <domain>` removes secondary domain configs, DKIM keys, and built-in auth entries while preserving `/home/vmail/*@<domain>` mail files on disk; deleting the `PRIMARY` domain is blocked.
+
+
+---
+
+## 🗂️ Monthly Log Rotation & Automated Archival (`maillog` / `secure` ➔ `postmaster`)
+
+Container-internal `crond` (managed by `supervisord`, completely independent from the host crontab) handles monthly log rotation and automated archival:
+
+- **Monthly Rotation (`/etc/logrotate.d/syslog-monthly`)**: Both `/var/log/maillog` and `/var/log/secure` rotate **monthly**, keep **12 months**, use `dateext` + `dateyesterday`, compress with **`bzip2` (`.bz2`)**, and signal `rsyslogd` (`HUP`).
+- **Scheduled Delivery (`/etc/cron.d/kafeiou-monthly-logs`)**: Runs on the **2nd of every month at 06:00** (`0 6 2 * *`), invoking `/usr/lib/dovecot/sieve-pipe/send_monthly_logs.py` to email the previous month's `.bz2` archives to the primary `postmaster@<DOMAIN_NAME>` mailbox.
+- **Attachment Size Limit**: Defaults to `LOG_REPORT_MAX_MB=0` (unlimited, governed by Postfix `message_size_limit`); set a positive integer (e.g. `-e LOG_REPORT_MAX_MB=50`) to enforce a custom cap.
+
+### Verification & Troubleshooting Commands
+```bash
+# 1. Verify crond status, schedule file, and cron logs
+docker exec -it mailserver supervisorctl status crond
+docker exec -it mailserver cat /etc/cron.d/kafeiou-monthly-logs
+docker exec -it mailserver tail -n 20 /var/log/cron
+
+# 2. Dry-run logrotate rules (simulates without rotating files)
+docker exec -it mailserver logrotate -d /etc/logrotate.d/syslog-monthly
+
+# 3. Dry-run monthly log mailer (omit --dry-run to send an actual test email to postmaster)
+docker exec -it mailserver python3 /usr/lib/dovecot/sieve-pipe/send_monthly_logs.py --dry-run
+```

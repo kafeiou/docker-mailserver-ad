@@ -501,3 +501,28 @@ RECALL_MAX_HOURS=2         # 第二层同域名强制抹除有效时限 (小时)
   - `maildomain add <domain>` 自动创建解耦本地账号 `postmaster_<domain>`（`postmaster@<domain>`，承接 `abuse@` 与 `mailer-daemon@`）及 `spam_<domain>`（`spam@<domain>`）。
   - Rspamd（`quarantine_redirect.lua` 的 `reject` 层级）与 Dovecot Sieve（`autoreply_handler.sieve` 的 `add header` 层级）均按收件人域名自动分流至该域名专属的 `spam@<domain>` 隔离邮箱。
 - **安全删除防呆**：`maildomain del <domain>` 清理附属域名配置、DKIM 密钥与内置认证账号，但保留 `/home/vmail/*@<domain>` 邮件文件；主域名受保护禁止删除。
+
+
+---
+
+## 🗂️ 每月系统日志轮替与自动归档 (`maillog` / `secure` ➔ `postmaster`)
+
+容器内由 `supervisord` 独立常驻 `crond`（完全不依赖宿主机 crontab），自动完成系统日志轮替与归档发送：
+
+- **每月轮替（`/etc/logrotate.d/syslog-monthly`）**：`/var/log/maillog` 与 `/var/log/secure` 统一为**每月轮替**、保留 **12 个月**（`dateext` + `dateyesterday`），使用 **`bzip2`（`.bz2`）** 压缩并在 `postrotate` 发送 `HUP` 通知 `rsyslogd`。
+- **定期发送排程（`/etc/cron.d/kafeiou-monthly-logs`）**：于**每月 2 号 06:00**（`0 6 2 * *`）自动执行 `/usr/lib/dovecot/sieve-pipe/send_monthly_logs.py`，将上月的 `.bz2` 压缩包发送至主域名 `postmaster@<DOMAIN_NAME>` 邮箱。
+- **附件大小上限**：默认 `LOG_REPORT_MAX_MB=0`（不额外设限，直接由 Postfix `message_size_limit` 控制）；如需自定义上限可通过环境变量 `-e LOG_REPORT_MAX_MB=50` 覆盖。
+
+### 验证与排错命令
+```bash
+# 1. 确认 crond 状态、排程内容与 cron 执行日志
+docker exec -it mailserver supervisorctl status crond
+docker exec -it mailserver cat /etc/cron.d/kafeiou-monthly-logs
+docker exec -it mailserver tail -n 20 /var/log/cron
+
+# 2. 干跑测试 logrotate 规则（仅模拟、不会真正切割日志）
+docker exec -it mailserver logrotate -d /etc/logrotate.d/syslog-monthly
+
+# 3. 干跑测试发送脚本（移除 --dry-run 即可实寄一封测试邮件至 postmaster）
+docker exec -it mailserver python3 /usr/lib/dovecot/sieve-pipe/send_monthly_logs.py --dry-run
+```
