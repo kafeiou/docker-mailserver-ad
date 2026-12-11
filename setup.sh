@@ -419,6 +419,7 @@ BIND_DN="${BIND_DN}"
 BIND_PW="${BIND_PW}"
 ENABLE_LDAPS="${ENABLE_LDAPS}"
 SPAM_EMAIL="${SPAM_EMAIL}"
+LOG_REPORT_MAX_MB="${LOG_REPORT_MAX_MB:-0}"
 EOF
 chown vmail:vmail /etc/dovecot/postlogin.env
 chmod 640 /etc/dovecot/postlogin.env

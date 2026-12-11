@@ -57,6 +57,17 @@ class TestMonthlyLogsAndLocalUser(unittest.TestCase):
             big = d / "maillog-20261130.bz2"
             big.write_bytes(b"BZh9" + b"0" * 2048)
 
+            # Default (0 = unlimited, governed by Postfix message_size_limit) attaches file
+            msg_unlimited = send_monthly_logs.build_monthly_log_email(
+                recipient="postmaster@kafeiou.pw",
+                sender="postmaster@kafeiou.pw",
+                hostname="mail.kafeiou.pw",
+                target_yyyymm="202611",
+                files=[big],
+            )
+            self.assertEqual(len(list(msg_unlimited.iter_attachments())), 1)
+
+            # Explicit positive limit skips oversized attachment
             msg = send_monthly_logs.build_monthly_log_email(
                 recipient="postmaster@kafeiou.pw",
                 sender="postmaster@kafeiou.pw",

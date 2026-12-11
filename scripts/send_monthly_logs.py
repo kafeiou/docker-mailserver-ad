@@ -20,7 +20,7 @@ from typing import Dict, List, Optional, Tuple
 
 DEFAULT_LOG_DIR = "/var/log"
 DEFAULT_ENV_FILE = "/etc/dovecot/postlogin.env"
-DEFAULT_MAX_ATTACH_MB = 20
+DEFAULT_MAX_ATTACH_MB = 0  # 0 = unlimited (governed by Postfix message_size_limit)
 LOG_PREFIXES = ("maillog", "secure")
 
 
@@ -110,7 +110,7 @@ def build_monthly_log_email(
             continue
 
         size_bytes = len(payload)
-        if total_attached + size_bytes > max_attach_bytes:
+        if max_attach_bytes > 0 and total_attached + size_bytes > max_attach_bytes:
             skipped_lines.append(
                 f"  - {att_name} ({size_bytes / (1024 * 1024):.2f} MB) — skipped (exceeds {max_attach_bytes / (1024 * 1024):.0f} MB attachment limit; retrieve directly from {fpath})"
             )
@@ -180,7 +180,13 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     recipient = f"postmaster@{domain}"
     target_yyyymm = args.month or previous_month_yyyymm()
-    max_mb = int(os.environ.get("LOG_REPORT_MAX_MB", str(DEFAULT_MAX_ATTACH_MB)))
+    raw_max_mb = os.environ.get("LOG_REPORT_MAX_MB")
+    if raw_max_mb is None or raw_max_mb == "":
+        raw_max_mb = env.get("LOG_REPORT_MAX_MB", str(DEFAULT_MAX_ATTACH_MB))
+    try:
+        max_mb = int(raw_max_mb)
+    except ValueError:
+        max_mb = DEFAULT_MAX_ATTACH_MB
     files = find_monthly_log_files(args.log_dir, target_yyyymm)
 
     msg = build_monthly_log_email(
