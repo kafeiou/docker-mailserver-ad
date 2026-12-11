@@ -114,6 +114,21 @@ fi
 # 內建系統隔離信箱（固定為本機帳號 spam@<DOMAIN_NAME>，不再依賴 SPAM_EMAIL 環境變數或 LDAP）
 SPAM_EMAIL="spam@${DOMAIN_NAME}"
 
+# 舊 Volume 平滑升級：同步多網域動態垃圾信隔離腳本 (quarantine_redirect.lua & autoreply_handler.sieve)
+if [ -f "/usr/local/share/kafeiou-multidomain/quarantine_redirect.lua" ]; then
+  if [ ! -f "/etc/rspamd/kafeiou.d/quarantine_redirect.lua" ] || ! grep -q "load_hosted_domains" /etc/rspamd/kafeiou.d/quarantine_redirect.lua; then
+    mkdir -p /etc/rspamd/kafeiou.d
+    cp -f /usr/local/share/kafeiou-multidomain/quarantine_redirect.lua /etc/rspamd/kafeiou.d/quarantine_redirect.lua
+    chown _rspamd:_rspamd /etc/rspamd/kafeiou.d/quarantine_redirect.lua 2>/dev/null || true
+  fi
+fi
+if [ -f "/usr/local/share/kafeiou-multidomain/autoreply_handler.sieve" ]; then
+  if [ ! -f "/etc/dovecot/sieve/global/autoreply_handler.sieve" ] || ! grep -q "rcpt_domain" /etc/dovecot/sieve/global/autoreply_handler.sieve; then
+    mkdir -p /etc/dovecot/sieve/global
+    cp -f /usr/local/share/kafeiou-multidomain/autoreply_handler.sieve /etc/dovecot/sieve/global/autoreply_handler.sieve
+  fi
+fi
+
 sed -i "s/SPAM_EMAIL/${SPAM_EMAIL}/g" /etc/postfix/milter_header_checks
 sed -i "s/SPAM_EMAIL/${SPAM_EMAIL}/g" /etc/rspamd/kafeiou.d/quarantine_redirect.lua
 sed -i "s/SPAM_EMAIL/${SPAM_EMAIL}/g" /etc/postfix/aliases

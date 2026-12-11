@@ -138,6 +138,29 @@ docker exec -it mailserver localuser del sysadmin
 
 ---
 
+## 🌐 Quản Lý Đa Tên Miền (Lệnh `maildomain`)
+
+Khi cần vận hành nhiều tên miền email trên cùng một máy chủ, tất cả tên miền dùng chung `HOST_NAME` và một chứng chỉ TLS duy nhất (không cần cấu hình SNI), trong khi mỗi tên miền phụ có riêng **khóa OpenDKIM / Rspamd 2048-bit**, **`postmaster_<domain>`** (`postmaster@` + `abuse@`) và **`spam_<domain>`** (hòm thư cách ly riêng theo tên miền):
+
+```bash
+# Liệt kê tất cả tên miền đang quản lý (tự động nhận diện tên miền PRIMARY cũ)
+docker exec -it mailserver maildomain list
+
+# Thêm tên miền phụ (tự cấu hình Postfix/OpenDKIM/Rspamd, tạo postmaster/spam và in bản ghi DNS)
+docker exec -it mailserver maildomain add test2.com
+
+# Xem bản ghi DNS (MX, SPF, DKIM TXT, DMARC) của bất kỳ tên miền nào
+docker exec -it mailserver maildomain dkim test2.com
+
+# Kiểm tra cấu hình nội bộ và truy vấn DNS thực tế
+docker exec -it mailserver maildomain check
+
+# Xóa tên miền phụ (giữ nguyên tệp thư trong /home/vmail; tên miền PRIMARY được bảo vệ)
+docker exec -it mailserver maildomain del test2.com
+```
+
+---
+
 ## 🛠️ Tự Build Image tại máy cục bộ
 ```bash
 git clone https://github.com/kafeiou/docker-mailserver-ad.git

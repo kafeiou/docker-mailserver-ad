@@ -331,6 +331,7 @@ docker exec -it mailserver grep "Duplicate email discarded" /var/log/rspamd/rspa
 | **手动扫描测试单封邮件** | `docker exec -it mailserver rspamc symbols < /path/to/mail.eml` |
 | **查询 Valkey 去重缓存列表** | `docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"` |
 | **手动重刷系统 SBOM 缓存** | `docker exec -it mailserver python3 /usr/lib/dovecot/sieve-pipe/generate_sbom.py` |
+| **多域名 DKIM 与隔离分流管理** | `docker exec -it mailserver maildomain list` / `maildomain add <domain>`（垃圾邮件按收件域名自动分流至各域名 `spam@<domain>`） |
 
 ---
 

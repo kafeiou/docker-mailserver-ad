@@ -482,3 +482,19 @@ Hệ thống **mặc định luôn kích hoạt hạn ngạch dung lượng 50GB
      docker exec -it mailserver doveadm reload
      ```
 
+
+
+---
+
+## 🌐 Kiến Trúc Đa Tên Miền (`maildomain` CLI)
+
+Hệ thống hỗ trợ quản lý nhiều tên miền email trên cùng một container và tương thích ngược 100% với bản triển khai đơn tên miền trước đó:
+
+- **Dùng chung Hostname & 1 Chứng Chỉ TLS (Route 1)**: Tất cả tên miền trỏ `MX`, `IMAP`, `POP3`, `SMTP` về `HOST_NAME` chính (ví dụ `mail.test.com`), không cần cấu hình SNI phức tạp.
+- **Khóa OpenDKIM / Rspamd riêng từng tên miền**:
+  - Tên miền chính giữ nguyên đường dẫn `/etc/opendkim/keys/default.{private,txt}`.
+  - Tên miền phụ tạo khóa RSA 2048-bit tại `/etc/opendkim/keys/<domain>/default.{private,txt}`, tự động cập nhật `KeyTable`, `SigningTable`, `TrustedHosts` và đồng bộ `/var/lib/rspamd/dkim/<domain>.dkim.key`.
+- **Cách ly thư rác động theo từng tên miền**:
+  - `maildomain add <domain>` tự tạo `postmaster_<domain>` (`postmaster@<domain>`, nhận `abuse@` & `mailer-daemon@`) và `spam_<domain>` (`spam@<domain>`).
+  - Rspamd (`quarantine_redirect.lua`) và Dovecot Sieve (`autoreply_handler.sieve`) tự động chuyển thư rác về đúng `spam@<domain>` của tên miền người nhận.
+- **Xóa an toàn**: `maildomain del <domain>` gỡ cấu hình, khóa DKIM và tài khoản nội bộ của tên miền phụ nhưng giữ nguyên dữ liệu thư tại `/home/vmail/*@<domain>`; tên miền `PRIMARY` được bảo vệ không thể xóa.

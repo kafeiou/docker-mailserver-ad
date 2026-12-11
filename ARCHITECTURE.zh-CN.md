@@ -485,3 +485,19 @@ RECALL_MAX_HOURS=2         # 第二层同域名强制抹除有效时限 (小时)
      docker exec -it mailserver doveadm reload
      ```
 
+
+
+---
+
+## 🌐 多域名邮件架构 (`maildomain` CLI)
+
+本系统支持在单一容器承载多个邮件域名，并完全向下兼容既有单域名部署：
+
+- **共用主机名与单一 TLS 证书（Route 1）**：所有托管域名的 `MX`、`IMAP`、`POP3`、`SMTP` 统一指向主 `HOST_NAME`（如 `mail.test.com`），共用一张证书、零 SNI 维护负担。
+- **各域名独立 OpenDKIM / Rspamd 签名密钥**：
+  - 主域名沿用既有 `/etc/opendkim/keys/default.{private,txt}`（由 `maildomain list / dkim / check` 自动接管）。
+  - 附属域名在 `/etc/opendkim/keys/<domain>/default.{private,txt}` 生成 2048-bit RSA 密钥，写入 `KeyTable`、`SigningTable`、`TrustedHosts` 并同步至 `/var/lib/rspamd/dkim/<domain>.dkim.key`。
+- **各域名独立内置邮箱与动态垃圾邮件隔离分流**：
+  - `maildomain add <domain>` 自动创建解耦本地账号 `postmaster_<domain>`（`postmaster@<domain>`，承接 `abuse@` 与 `mailer-daemon@`）及 `spam_<domain>`（`spam@<domain>`）。
+  - Rspamd（`quarantine_redirect.lua` 的 `reject` 层级）与 Dovecot Sieve（`autoreply_handler.sieve` 的 `add header` 层级）均按收件人域名自动分流至该域名专属的 `spam@<domain>` 隔离邮箱。
+- **安全删除防呆**：`maildomain del <domain>` 清理附属域名配置、DKIM 密钥与内置认证账号，但保留 `/home/vmail/*@<domain>` 邮件文件；主域名受保护禁止删除。

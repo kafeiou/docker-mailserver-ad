@@ -491,3 +491,19 @@ This system **enables a 50GB storage quota by default** without requiring any en
      docker exec -it mailserver doveadm reload
      ```
 
+
+
+---
+
+## 🌐 Multi-Domain Hosting Architecture (`maildomain` CLI)
+
+This mail server supports hosting multiple domains on a single container while remaining 100% backward-compatible with legacy single-domain deployments:
+
+- **Shared Mail Hostname & Single TLS Certificate (Route 1)**: All hosted domains point their `MX`, `IMAP`, `POP3`, and `SMTP` records to the primary `HOST_NAME` (e.g., `mail.test.com`), sharing one TLS certificate with zero SNI maintenance overhead.
+- **Per-Domain OpenDKIM & Rspamd Keys**:
+  - Primary domain retains its legacy key path `/etc/opendkim/keys/default.{private,txt}` (automatically adopted by `maildomain list / dkim / check`).
+  - Secondary domains store 2048-bit RSA keys under `/etc/opendkim/keys/<domain>/default.{private,txt}`, registered in `KeyTable`, `SigningTable`, `TrustedHosts`, and synced to `/var/lib/rspamd/dkim/<domain>.dkim.key`.
+- **Per-Domain Built-in System Mailboxes & Dynamic Spam Quarantine**:
+  - `maildomain add <domain>` creates decoupled local accounts `postmaster_<domain>` (`postmaster@<domain>`, receiving `abuse@` and `mailer-daemon@`) and `spam_<domain>` (`spam@<domain>`).
+  - Rspamd (`quarantine_redirect.lua`, `reject` tier) and Dovecot Sieve (`autoreply_handler.sieve`, `add header` tier) dynamically route quarantined spam to each recipient domain's own `spam@<domain>` mailbox.
+- **Safe Removal**: `maildomain del <domain>` removes secondary domain configs, DKIM keys, and built-in auth entries while preserving `/home/vmail/*@<domain>` mail files on disk; deleting the `PRIMARY` domain is blocked.

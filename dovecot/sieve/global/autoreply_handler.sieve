@@ -65,17 +65,22 @@ if not anyof (
 }
 
 # -------------------------------------------------------------
-# 0.5 中度疑似垃圾信 (Rspamd add header / X-Spam: YES) 雙份分流
-# 1) 抄送一份至集中隔離信箱 SPAM_EMAIL 備查（排除 SPAM_EMAIL 本人防迴圈）
+# 0.5 中度疑似垃圾信 (Rspamd add header / X-Spam: YES) 依網域雙份分流
+# 1) 抄送一份至該收件網域的隔離信箱 spam@<domain> 備查（排除所有 spam@* 防迴圈）
 # 2) 投遞至使用者本人的 Junk 資料夾（搭配 30 天自動清空，可自行撈救）
 # 3) stop 防止對垃圾信觸發休假自動回覆
 # -------------------------------------------------------------
-if not envelope :is "to" "SPAM_EMAIL" {
+if not envelope :localpart :is "to" "spam" {
     if anyof (
         header :matches "X-Rspamd-Action" "add header*",
         header :is "X-Spam" "YES"
     ) {
-        redirect :copy "SPAM_EMAIL";
+        if envelope :domain :matches "to" "*" {
+            set "rcpt_domain" "${1}";
+            redirect :copy "spam@${rcpt_domain}";
+        } else {
+            redirect :copy "SPAM_EMAIL";
+        }
         fileinto :create "Junk";
         stop;
     }

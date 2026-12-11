@@ -138,6 +138,29 @@ docker exec -it mailserver localuser del sysadmin
 
 ---
 
+## 🌐 多域名管理 (`maildomain` 命令)
+
+若需要在同一台服务器承载多个邮件域名，所有域名共用主域名的 `HOST_NAME` 与单一 TLS 证书（零 SNI 维护负担），并通过内置 **`maildomain`** 命令一键完成各域名独立的 **2048-bit OpenDKIM / Rspamd 签名密钥**、**`postmaster_<域名>`**（`postmaster@` + `abuse@`）与 **`spam_<域名>`**（按域名分流隔离邮箱）：
+
+```bash
+# 列出所有托管域名（自动接管既有单域名配置为 PRIMARY）
+docker exec -it mailserver maildomain list
+
+# 新增附属域名（自动完成 Postfix/OpenDKIM/Rspamd 配置、创建 postmaster/spam 并打印 DNS 记录）
+docker exec -it mailserver maildomain add test2.com
+
+# 查询任一域名可直接复制粘贴的 DNS 记录（MX、SPF、DKIM TXT、DMARC）
+docker exec -it mailserver maildomain dkim test2.com
+
+# 审计本地配置一致性与实时 DNS 解析状态
+docker exec -it mailserver maildomain check
+
+# 移除附属域名（保留 /home/vmail 邮件文件；主域名受保护禁止删除）
+docker exec -it mailserver maildomain del test2.com
+```
+
+---
+
 ## 🛠️ 本地构建镜像
 ```bash
 git clone https://github.com/kafeiou/docker-mailserver-ad.git

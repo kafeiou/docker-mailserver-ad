@@ -228,8 +228,20 @@ cmd_del() {
   local lower_email lower_domain
   lower_email="$(printf '%s' "$email" | tr '[:upper:]' '[:lower:]')"
   lower_domain="$(printf '%s' "${DOMAIN_NAME:-}" | tr '[:upper:]' '[:lower:]')"
+  local is_builtin=0
   if [ -n "$lower_domain" ] && { [ "$lower_email" = "postmaster@${lower_domain}" ] || [ "$lower_email" = "spam@${lower_domain}" ]; }; then
-    echo "ERROR: '$user' ($email) is a built-in system account and cannot be deleted. Use 'localuser passwd $user' to change its password." >&2
+    is_builtin=1
+  elif [ -f "${LOCALUSER_DOMAINS_FILE:-/etc/postfix/domains}" ]; then
+    local email_local="${lower_email%%@*}"
+    local email_dom="${lower_email#*@}"
+    if [ "$email_local" = "postmaster" ] || [ "$email_local" = "spam" ]; then
+      if grep -qiE "^[[:space:]]*${email_dom}[[:space:]]*$" "${LOCALUSER_DOMAINS_FILE:-/etc/postfix/domains}"; then
+        is_builtin=1
+      fi
+    fi
+  fi
+  if [ "$is_builtin" -eq 1 ] && [ "${LOCALUSER_ALLOW_BUILTIN_DEL:-0}" != "1" ]; then
+    echo "ERROR: '$user' ($email) is a built-in system account and cannot be deleted. Use 'localuser passwd $user' to change its password (or 'maildomain del' to remove a secondary domain)." >&2
     exit 1
   fi
 

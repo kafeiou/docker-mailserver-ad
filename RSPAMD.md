@@ -331,6 +331,7 @@ docker exec -it mailserver grep "Duplicate email discarded" /var/log/rspamd/rspa
 | **Test Scan a Single EML File** | `docker exec -it mailserver rspamc symbols < /path/to/mail.eml` |
 | **Inspect Valkey Dedup Cache** | `docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"` |
 | **Refresh Runtime SBOM Cache** | `docker exec -it mailserver python3 /usr/lib/dovecot/sieve-pipe/generate_sbom.py` |
+| **Multi-Domain DKIM & Quarantine** | `docker exec -it mailserver maildomain list` / `maildomain add <domain>` (auto-routes spam per domain to `spam@<domain>`) |
 
 ---
 

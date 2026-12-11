@@ -24,6 +24,8 @@ COPY opendkim/ /etc/opendkim/
 COPY rspamd/  /etc/rspamd/
 COPY rspamd_www/sbom.html /usr/share/rspamd/www/sbom.html
 COPY rspamd/kafeiou.d/sbom_map.lua /usr/local/share/kafeiou-sbom/sbom_map.lua
+COPY rspamd/kafeiou.d/quarantine_redirect.lua /usr/local/share/kafeiou-multidomain/quarantine_redirect.lua
+COPY dovecot/sieve/global/autoreply_handler.sieve /usr/local/share/kafeiou-multidomain/autoreply_handler.sieve
 COPY clamd/clamd.d/   /etc/clamd.d/
 COPY setup.sh /setup.sh
 COPY start_dovecot.sh /start_dovecot.sh
@@ -33,6 +35,7 @@ COPY make_fake_cert.sh /make_fake_cert.sh
 COPY scripts/ /usr/lib/dovecot/sieve-pipe/
 RUN cp /usr/lib/dovecot/sieve-pipe/postlogin.sh /usr/lib/dovecot/postlogin.sh && chmod 755 /usr/lib/dovecot/postlogin.sh
 RUN cp /usr/lib/dovecot/sieve-pipe/localuser.sh /usr/local/bin/localuser && chmod 755 /usr/local/bin/localuser
+RUN cp /usr/lib/dovecot/sieve-pipe/maildomain.sh /usr/local/bin/maildomain && chmod 755 /usr/local/bin/maildomain
 RUN chmod 755 /usr/lib/dovecot/sieve-pipe/*.py /usr/lib/dovecot/sieve-pipe/*.sh
 RUN /usr/sbin/unbound-anchor -a /var/lib/unbound/root.key -c /etc/unbound/icannbundle.pem
 RUN unbound-control-setup

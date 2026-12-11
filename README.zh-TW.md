@@ -138,6 +138,29 @@ docker exec -it mailserver localuser del sysadmin
 
 ---
 
+## 🌐 多網域管理 (`maildomain` 指令)
+
+若需要在同一台伺服器承載多個郵件網域，所有網域皆共用主網域的 `HOST_NAME` 與單一 TLS 憑證（零 SNI 維護負擔），並透過內建 **`maildomain`** 指令一鍵完成各網域獨立的 **2048-bit OpenDKIM / Rspamd 簽章金鑰**、**`postmaster_<網域>`**（`postmaster@` + `abuse@`）與 **`spam_<網域>`**（依網域分流隔離信箱）：
+
+```bash
+# 列出所有托管網域（自動接管既有單網域設定為 PRIMARY）
+docker exec -it mailserver maildomain list
+
+# 新增附屬網域（自動完成 Postfix/OpenDKIM/Rspamd 設定、建置 postmaster/spam 並印出 DNS 紀錄）
+docker exec -it mailserver maildomain add test2.com
+
+# 查詢任一網域可直接複製貼上的 DNS 紀錄（MX、SPF、DKIM TXT、DMARC）
+docker exec -it mailserver maildomain dkim test2.com
+
+# 稽核本機設定一致性與即時 DNS 解析狀態
+docker exec -it mailserver maildomain check
+
+# 移除附屬網域（保留 /home/vmail 信件檔；主網域受保護禁止刪除）
+docker exec -it mailserver maildomain del test2.com
+```
+
+---
+
 ## 🛠️ 本地建置映像檔
 ```bash
 git clone https://github.com/kafeiou/docker-mailserver-ad.git

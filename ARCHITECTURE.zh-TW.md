@@ -567,3 +567,19 @@ flowchart TD
      ```
 
 
+
+
+---
+
+## 🌐 多網域郵件架構 (`maildomain` CLI)
+
+本系統支援於單一容器承載多個郵件網域，並完全向下相容既有單網域部署：
+
+- **共用主機名與單一 TLS 憑證（Route 1）**：所有托管網域的 `MX`、`IMAP`、`POP3`、`SMTP` 統一指向主 `HOST_NAME`（如 `mail.test.com`），共用一張憑證、零 SNI 維護負擔。
+- **各網域獨立 OpenDKIM / Rspamd 簽章金鑰**：
+  - 主網域沿用既有 `/etc/opendkim/keys/default.{private,txt}`（由 `maildomain list / dkim / check` 自動接管）。
+  - 附屬網域於 `/etc/opendkim/keys/<domain>/default.{private,txt}` 產生 2048-bit RSA 金鑰，寫入 `KeyTable`、`SigningTable`、`TrustedHosts` 並同步至 `/var/lib/rspamd/dkim/<domain>.dkim.key`。
+- **各網域獨立內建信箱與動態垃圾信隔離分流**：
+  - `maildomain add <domain>` 自動建立脫鉤本機帳號 `postmaster_<domain>`（`postmaster@<domain>`，承接 `abuse@` 與 `mailer-daemon@`）及 `spam_<domain>`（`spam@<domain>`）。
+  - Rspamd（`quarantine_redirect.lua` 的 `reject` 層級）與 Dovecot Sieve（`autoreply_handler.sieve` 的 `add header` 層級）皆依收件人網域自動分流至該網域專屬的 `spam@<domain>` 隔離信箱。
+- **安全刪除防呆**：`maildomain del <domain>` 清理附屬網域設定、DKIM 金鑰與內建認證帳號，但保留 `/home/vmail/*@<domain>` 信件檔；主網域受保護禁止刪除。

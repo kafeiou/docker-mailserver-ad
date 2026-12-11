@@ -138,6 +138,29 @@ docker exec -it mailserver localuser del sysadmin
 
 ---
 
+## 🌐 Multi-Domain Management (`maildomain` CLI)
+
+Need to host multiple mail domains on the same server? All domains share the primary mail hostname (`HOST_NAME`) and its single TLS certificate (zero SNI overhead), while each secondary domain gets its own **2048-bit OpenDKIM / Rspamd key**, **`postmaster_<domain>`** (`postmaster@` + `abuse@`), and **`spam_<domain>`** (`spam@` per-domain quarantine mailbox):
+
+```bash
+# List all hosted domains (automatically adopts legacy single-domain PRIMARY setup)
+docker exec -it mailserver maildomain list
+
+# Add a secondary domain (configures Postfix, OpenDKIM, Rspamd, postmaster/spam & prints DNS records)
+docker exec -it mailserver maildomain add test2.com
+
+# Print copy-paste DNS records (MX, SPF, DKIM TXT, DMARC) for any domain
+docker exec -it mailserver maildomain dkim test2.com
+
+# Audit local config & live DNS records (MX / SPF / DKIM)
+docker exec -it mailserver maildomain check
+
+# Remove a secondary domain (preserves /home/vmail mail files; PRIMARY domain is protected)
+docker exec -it mailserver maildomain del test2.com
+```
+
+---
+
 ## 🛠️ Build Image Locally
 ```bash
 git clone https://github.com/kafeiou/docker-mailserver-ad.git

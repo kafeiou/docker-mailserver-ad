@@ -329,6 +329,7 @@ docker exec -it mailserver grep "Duplicate email discarded" /var/log/rspamd/rspa
 | **Quét kiểm tra thử 1 tệp EML** | `docker exec -it mailserver rspamc symbols < /path/to/mail.eml` |
 | **Xem bộ nhớ đệm chống trùng lặp Valkey** | `docker exec -it mailserver valkey-cli --scan --pattern "dedup:*"` |
 | **Làm mới bộ nhớ đệm SBOM hệ thống** | `docker exec -it mailserver python3 /usr/lib/dovecot/sieve-pipe/generate_sbom.py` |
+| **Quản lý DKIM & Cách ly đa tên miền** | `docker exec -it mailserver maildomain list` / `maildomain add <domain>` (tự động cách ly thư rác theo từng `spam@<domain>`) |
 
 ---
 
