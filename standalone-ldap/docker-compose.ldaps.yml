@@ -73,7 +73,7 @@ services:
       - LLDAP_LDAPS_OPTIONS__CERT_FILE=/etc/letsencrypt/live/${HOST_NAME:-mail.test.com}/fullchain.pem
       - LLDAP_LDAPS_OPTIONS__KEY_FILE=/etc/letsencrypt/live/${HOST_NAME:-mail.test.com}/privkey.pem
     volumes:
-      - lldap_data:/data
+      - lldap_ldaps_data:/data
       - /etc/letsencrypt:/etc/letsencrypt:ro
 
   mailserver:
@@ -109,7 +109,7 @@ services:
       - mailserver_ldaps_log:/var/log
 
 volumes:
-  lldap_data:
+  lldap_ldaps_data:
   mailserver_ldaps_vmail:
   mailserver_ldaps_opendkim:
   mailserver_ldaps_postfix:
