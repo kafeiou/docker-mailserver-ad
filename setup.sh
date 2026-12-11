@@ -260,6 +260,10 @@ if [ -f "/usr/local/share/kafeiou-dovecot/auth-passwdfile.conf.ext" ]; then
   mkdir -p /etc/dovecot/conf.d
   cp -f /usr/local/share/kafeiou-dovecot/auth-passwdfile.conf.ext /etc/dovecot/conf.d/auth-passwdfile.conf.ext
 fi
+# 舊 Volume 平滑升級：在 LDAP pass_filter 中排除內建本機帳號 postmaster / spam，避免輸入舊 LDAP 密碼時誤登入
+if [ -f "/etc/dovecot/dovecot-ldap.conf.ext" ] && ! grep -q "!(sAMAccountName=postmaster)" /etc/dovecot/dovecot-ldap.conf.ext; then
+  sed -i 's|^pass_filter\s*=.*|pass_filter     = (\&(objectClass=*)(!(sAMAccountName=postmaster))(!(sAMAccountName=spam))(!(uid=postmaster))(!(uid=spam))(|(sAMAccountName=%u)(uid=%u)))|' /etc/dovecot/dovecot-ldap.conf.ext
+fi
 if [ -f "/etc/dovecot/conf.d/10-auth.conf" ]; then
   # 強制確保 auth-passwdfile.conf.ext 永遠位於 auth-ldap.conf.ext 之前（修復舊 Volume 升級順序顛倒）
   sed -i -E '/^#?!include auth-passwdfile\.conf\.ext/d' /etc/dovecot/conf.d/10-auth.conf

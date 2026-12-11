@@ -11,8 +11,6 @@
 passdb {
   driver = passwd-file
   args = scheme=SHA512-CRYPT username_format=%u /etc/dovecot/local-users
-  # Local accounts (e.g. postmaster, spam) must NEVER fall back to LDAP on wrong password
-  result_failure = return-fail
 }
 
 userdb {

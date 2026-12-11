@@ -101,9 +101,14 @@ class TestMonthlyLogsAndLocalUser(unittest.TestCase):
         )
 
         passwdfile_conf = (ROOT / "dovecot" / "conf.d" / "auth-passwdfile.conf.ext").read_text(encoding="utf-8")
-        self.assertIn("result_failure = return-fail", passwdfile_conf)
+        # Must NOT set result_failure = return-fail (would block unknown LDAP users from falling through)
+        self.assertNotIn("result_failure = return-fail", passwdfile_conf)
         self.assertIn("/etc/dovecot/local-users", passwdfile_conf)
         self.assertIn("/etc/dovecot/local-userdb", passwdfile_conf)
+
+        ldap_conf = (ROOT / "dovecot" / "dovecot-ldap.conf.ext").read_text(encoding="utf-8")
+        self.assertIn("!(sAMAccountName=postmaster)", ldap_conf)
+        self.assertIn("!(sAMAccountName=spam)", ldap_conf)
 
         localuser_sh = (ROOT / "scripts" / "localuser.sh").read_text(encoding="utf-8")
         self.assertIn("built-in system account and cannot be deleted", localuser_sh)
