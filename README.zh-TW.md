@@ -121,16 +121,18 @@ docker logs mailserver | grep -A 8 "INITIAL BUILT-IN LOCAL ACCOUNTS"
 ```
 
 ### 本機帳號管理指令 (`localuser`)
+本機登入帳號與 Email 地址**完全脫鉤**（與 AD `sAMAccountName` / `mail` 一致，例如以短帳號 `postmaster` 登入 `postmaster@test.com`、以 `spam` 登入 `spam@test.com`）：
 ```bash
-# 修改密碼（若日後忘記或 docker logs 已清空，直接重設即可）
-docker exec -it mailserver localuser passwd postmaster@test.com
+# 修改密碼（以登入短帳號指定；若日後忘記或 docker logs 已清空，直接重設即可）
+docker exec -it mailserver localuser passwd postmaster
+docker exec -it mailserver localuser passwd spam
 
-# 額外新增自訂本機帳號（獨立於 AD/LDAP，即使 AD 維護中也能收發信）
-docker exec -it mailserver localuser add billing@test.com
+# 額外新增自訂本機帳號（登入帳號與 Email 可不同，即使 AD 維護中也能收發信）
+docker exec -it mailserver localuser add sysadmin billing@test.com
 
 # 列出或刪除自訂本機帳號（內建 postmaster / spam 受保護禁止刪除）
 docker exec -it mailserver localuser list
-docker exec -it mailserver localuser del billing@test.com
+docker exec -it mailserver localuser del sysadmin
 ```
 > 💡 **純本機模式（無 LDAP）**：若環境變數將 `HOST_IP` 留空，容器會自動停用 Postfix / Dovecot 的 LDAP 查詢，完全改以 `localuser` 管理的本機帳號獨立運作。
 

@@ -102,9 +102,13 @@ class TestMonthlyLogsAndLocalUser(unittest.TestCase):
 
         passwdfile_conf = (ROOT / "dovecot" / "conf.d" / "auth-passwdfile.conf.ext").read_text(encoding="utf-8")
         self.assertIn("result_failure = return-fail", passwdfile_conf)
+        self.assertIn("/etc/dovecot/local-users", passwdfile_conf)
+        self.assertIn("/etc/dovecot/local-userdb", passwdfile_conf)
 
         localuser_sh = (ROOT / "scripts" / "localuser.sh").read_text(encoding="utf-8")
         self.assertIn("built-in system account and cannot be deleted", localuser_sh)
+        self.assertIn("localuser add <username> <email>", localuser_sh)
+        self.assertIn("user=%s", localuser_sh)
 
         postlogin_sh = (ROOT / "scripts" / "postlogin.sh").read_text(encoding="utf-8")
         self.assertIn('"-o" "nettimeout=3"', postlogin_sh)

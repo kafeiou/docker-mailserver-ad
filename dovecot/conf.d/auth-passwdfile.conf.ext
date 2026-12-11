@@ -1,8 +1,11 @@
 # /etc/dovecot/conf.d/auth-passwdfile.conf.ext
 # =========================================================================
-# Optional local virtual accounts (e.g. postmaster@domain) stored in
-# /etc/dovecot/local-users (managed via /usr/local/bin/localuser).
-# Empty by default — zero impact on pure AD/LDAP deployments.
+# Local virtual accounts with decoupled login username and email address
+# (managed via /usr/local/bin/localuser):
+#   - passdb (/etc/dovecot/local-users): keyed by <login_username>, maps to
+#     user=<email> on success and blocks LDAP fallback on wrong password.
+#   - userdb (/etc/dovecot/local-userdb): keyed by <email>, used for both
+#     post-auth IMAP/POP3 sessions and Postfix LMTP delivery.
 # =========================================================================
 
 passdb {
@@ -14,6 +17,6 @@ passdb {
 
 userdb {
   driver = passwd-file
-  args = username_format=%u /etc/dovecot/local-users
+  args = username_format=%u /etc/dovecot/local-userdb
   default_fields = uid=1001 gid=1001 home=/home/vmail/%u mail=maildir:/home/vmail/%u/Maildir sieve=/home/vmail/%u/sieve/dovecot.sieve sieve_dir=/home/vmail/%u/sieve
 }

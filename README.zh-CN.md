@@ -121,16 +121,18 @@ docker logs mailserver | grep -A 8 "INITIAL BUILT-IN LOCAL ACCOUNTS"
 ```
 
 ### 本地账号管理命令 (`localuser`)
+本地登录账号与 Email 地址**完全解耦**（与 AD `sAMAccountName` / `mail` 一致，例如以短账号 `postmaster` 登录 `postmaster@test.com`、以 `spam` 登录 `spam@test.com`）：
 ```bash
-# 修改密码（若日后忘记或 docker logs 已清空，直接重置即可）
-docker exec -it mailserver localuser passwd postmaster@test.com
+# 修改密码（以登录短账号指定；若日后忘记或 docker logs 已清空，直接重置即可）
+docker exec -it mailserver localuser passwd postmaster
+docker exec -it mailserver localuser passwd spam
 
-# 额外新增自定义本地账号（独立于 AD/LDAP，即使 AD 维护中也能正常收发）
-docker exec -it mailserver localuser add billing@test.com
+# 额外新增自定义本地账号（登录账号与 Email 可不同，即使 AD 维护中也能正常收发）
+docker exec -it mailserver localuser add sysadmin billing@test.com
 
 # 列出或删除自定义本地账号（内置 postmaster / spam 受保护禁止删除）
 docker exec -it mailserver localuser list
-docker exec -it mailserver localuser del billing@test.com
+docker exec -it mailserver localuser del sysadmin
 ```
 > 💡 **纯本地模式（无 LDAP）**：若将环境变量 `HOST_IP` 留空，容器会自动禁用 Postfix / Dovecot 的 LDAP 查询，完全通过 `localuser` 管理的本地账号独立运行。
 

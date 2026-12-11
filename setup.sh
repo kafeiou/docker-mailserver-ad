@@ -233,12 +233,12 @@ fi
 # 可選本機虛擬帳號機制 (Local Virtual Accounts, e.g. postmaster)
 # 預設為空，不影響現有 AD/LDAP 帳號；支援舊 Volume 平滑升級
 # -------------------------------------------------------------
-touch /etc/dovecot/local-users
+touch /etc/dovecot/local-users /etc/dovecot/local-userdb
 if getent group dovecot >/dev/null 2>&1; then
-  chown root:dovecot /etc/dovecot/local-users
-  chmod 640 /etc/dovecot/local-users
+  chown root:dovecot /etc/dovecot/local-users /etc/dovecot/local-userdb
+  chmod 640 /etc/dovecot/local-users /etc/dovecot/local-userdb
 else
-  chmod 600 /etc/dovecot/local-users
+  chmod 600 /etc/dovecot/local-users /etc/dovecot/local-userdb
 fi
 
 if [ -f "/usr/local/share/kafeiou-dovecot/auth-passwdfile.conf.ext" ]; then
@@ -262,15 +262,40 @@ if [ -f "/etc/postfix/main.cf" ] && ! grep -q "local_mailboxes" /etc/postfix/mai
   sed -i 's|^virtual_mailbox_maps\s*=\s*|virtual_mailbox_maps = lmdb:/etc/postfix/local_mailboxes, |' /etc/postfix/main.cf
 fi
 
-# 自動初始化內建本機帳號 (postmaster@<DOMAIN_NAME> 與 spam@<DOMAIN_NAME>)
-# 僅在帳號尚未建立時隨機產生 16 碼強密碼並印出於 docker logs（硬碟不留明文密碼）
+# 舊格式本機帳號自動無痛遷移（將早期以完整 email 為登入 Key 的記錄轉為短帳號 + local-userdb，保留原密碼雜湊）
+if [ -s "/etc/dovecot/local-users" ] && grep -qE '^[^:]+@[^:]+:' /etc/dovecot/local-users; then
+  MIGRATED_TMP="$(mktemp)"
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    f1="$(printf '%s' "$line" | cut -d: -f1)"
+    f2="$(printf '%s' "$line" | cut -d: -f2)"
+    if [[ "$f1" == *"@"* ]]; then
+      short_u="${f1%%@*}"
+      printf '%s:%s:1001:1001::/home/vmail/%s::user=%s\n' "$short_u" "$f2" "$f1" "$f1" >> "$MIGRATED_TMP"
+      if ! grep -qiE "^${f1}:" /etc/dovecot/local-userdb; then
+        printf '%s::1001:1001::/home/vmail/%s::\n' "$f1" "$f1" >> /etc/dovecot/local-userdb
+      fi
+    else
+      printf '%s\n' "$line" >> "$MIGRATED_TMP"
+    fi
+  done < /etc/dovecot/local-users
+  mv -f "$MIGRATED_TMP" /etc/dovecot/local-users
+  if getent group dovecot >/dev/null 2>&1; then
+    chown root:dovecot /etc/dovecot/local-users /etc/dovecot/local-userdb
+    chmod 640 /etc/dovecot/local-users /etc/dovecot/local-userdb
+  fi
+fi
+
+# 自動初始化內建本機帳號 (登入帳號與 Email 脫鉤：postmaster -> postmaster@<DOMAIN_NAME>、spam -> spam@<DOMAIN_NAME>)
+# 僅在該信箱尚未建立時隨機產生 16 碼強密碼並印出於 docker logs（硬碟不留明文密碼）
 BUILTIN_CREATED=""
-for BUILTIN_USER in "postmaster@${DOMAIN_NAME}" "spam@${DOMAIN_NAME}"; do
-  if ! grep -qiE "^${BUILTIN_USER}:" /etc/dovecot/local-users; then
+for BUILTIN_SHORT in "postmaster" "spam"; do
+  BUILTIN_EMAIL="${BUILTIN_SHORT}@${DOMAIN_NAME}"
+  if ! grep -qiE "^${BUILTIN_EMAIL}:" /etc/dovecot/local-userdb; then
     RAND_PW=$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 16)
     if [ -x "/usr/local/bin/localuser" ]; then
-      DOMAIN_NAME="${DOMAIN_NAME}" SPAM_EMAIL="${SPAM_EMAIL}" /usr/local/bin/localuser add "${BUILTIN_USER}" "${RAND_PW}" >/dev/null 2>&1 || true
-      BUILTIN_CREATED="${BUILTIN_CREATED}  ${BUILTIN_USER}  |  Password: ${RAND_PW}\n"
+      DOMAIN_NAME="${DOMAIN_NAME}" SPAM_EMAIL="${SPAM_EMAIL}" /usr/local/bin/localuser add "${BUILTIN_SHORT}" "${BUILTIN_EMAIL}" "${RAND_PW}" >/dev/null 2>&1 || true
+      BUILTIN_CREATED="${BUILTIN_CREATED}  Login: ${BUILTIN_SHORT}  |  Email: ${BUILTIN_EMAIL}  |  Password: ${RAND_PW}\n"
     fi
   fi
 done
@@ -281,7 +306,7 @@ if [ -n "${BUILTIN_CREATED}" ]; then
   echo "-------------------------------------------------------------------------"
   printf "%b" "${BUILTIN_CREATED}"
   echo "-------------------------------------------------------------------------"
-  echo "  Change password anytime: docker exec -it <container> localuser passwd <email>"
+  echo "  Change password anytime: docker exec -it <container> localuser passwd <username>"
   echo "========================================================================="
 fi
 

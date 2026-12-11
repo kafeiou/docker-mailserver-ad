@@ -121,16 +121,18 @@ docker logs mailserver | grep -A 8 "INITIAL BUILT-IN LOCAL ACCOUNTS"
 ```
 
 ### Quản Lý Tài Khoản Nội Bộ (`localuser`)
+Tên đăng nhập được **tách biệt hoàn toàn** với địa chỉ Email (tương tự `sAMAccountName` và `mail` trên AD, ví dụ đăng nhập `postmaster` cho `postmaster@test.com`, `spam` cho `spam@test.com`):
 ```bash
-# Đổi mật khẩu (dùng lệnh này để đặt lại nếu quên hoặc đã xóa logs)
-docker exec -it mailserver localuser passwd postmaster@test.com
+# Đổi mật khẩu theo tên đăng nhập (dùng lệnh này để đặt lại nếu quên hoặc đã xóa logs)
+docker exec -it mailserver localuser passwd postmaster
+docker exec -it mailserver localuser passwd spam
 
-# Thêm tài khoản nội bộ bổ sung (hoạt động độc lập ngay cả khi AD/LDAP ngoại tuyến)
-docker exec -it mailserver localuser add billing@test.com
+# Thêm tài khoản nội bộ bổ sung với tên đăng nhập và Email độc lập
+docker exec -it mailserver localuser add sysadmin billing@test.com
 
 # Liệt kê hoặc xóa tài khoản nội bộ (postmaster / spam tích hợp sẵn được bảo vệ không thể xóa)
 docker exec -it mailserver localuser list
-docker exec -it mailserver localuser del billing@test.com
+docker exec -it mailserver localuser del sysadmin
 ```
 > 💡 **Chế độ thuần nội bộ (Không cần LDAP)**: Để trống biến môi trường `HOST_IP` để tự động tắt truy vấn LDAP trên Postfix/Dovecot và vận hành hoàn toàn bằng tài khoản nội bộ `localuser`.
 

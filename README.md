@@ -121,16 +121,18 @@ docker logs mailserver | grep -A 8 "INITIAL BUILT-IN LOCAL ACCOUNTS"
 ```
 
 ### Manage Local Accounts (`localuser`)
+Login usernames are **decoupled** from email addresses (matching AD `sAMAccountName` vs `mail`, e.g. login `postmaster` -> `postmaster@test.com`, login `spam` -> `spam@test.com`):
 ```bash
-# Change password of a built-in or local account (also works if initial logs were cleared)
-docker exec -it mailserver localuser passwd postmaster@test.com
+# Change password by login username (also works if initial logs were cleared)
+docker exec -it mailserver localuser passwd postmaster
+docker exec -it mailserver localuser passwd spam
 
-# Add an extra local account (works even if AD/LDAP is offline)
-docker exec -it mailserver localuser add billing@test.com
+# Add an extra local account with independent login username & email
+docker exec -it mailserver localuser add sysadmin billing@test.com
 
 # List or remove custom local accounts (built-in postmaster/spam are protected from deletion)
 docker exec -it mailserver localuser list
-docker exec -it mailserver localuser del billing@test.com
+docker exec -it mailserver localuser del sysadmin
 ```
 > 💡 **Pure Local Mode (No LDAP)**: Leave `HOST_IP` empty to automatically disable LDAP lookups in Postfix/Dovecot and run purely on local accounts managed by `localuser`.
 
