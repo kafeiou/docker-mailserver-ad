@@ -40,7 +40,13 @@ class TestMultiDomainManagement(unittest.TestCase):
         self.assertIn("/etc/postfix/domains", lua)
         self.assertIn("task:get_recipients('smtp')", lua)
         self.assertIn("'spam@' .. dom", lua)
+        self.assertIn("reply.del_rcpt", lua)
+        self.assertIn("reply.add_rcpt", lua)
+        self.assertIn("task:set_milter_reply(reply)", lua)
         self.assertIn("DEFAULT_QUARANTINE_TARGET", lua)
+
+        mhc = (ROOT / "postfix_config" / "milter_header_checks").read_text(encoding="utf-8")
+        self.assertNotIn("REDIRECT SPAM_EMAIL", mhc)
 
     def test_sieve_per_domain_spam_routing_and_antiloop(self):
         sieve = (ROOT / "dovecot" / "sieve" / "global" / "autoreply_handler.sieve").read_text(encoding="utf-8")
@@ -56,7 +62,7 @@ class TestMultiDomainManagement(unittest.TestCase):
         self.assertIn("/usr/local/share/kafeiou-multidomain/autoreply_handler.sieve", dockerfile)
 
         setup_sh = (ROOT / "setup.sh").read_text(encoding="utf-8")
-        self.assertIn("load_hosted_domains", setup_sh)
+        self.assertIn("del_rcpt", setup_sh)
         self.assertIn("rcpt_domain", setup_sh)
         self.assertIn("opendkim-genkey -b 2048 -r -s default", setup_sh)
 

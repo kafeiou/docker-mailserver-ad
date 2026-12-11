@@ -116,11 +116,15 @@ SPAM_EMAIL="spam@${DOMAIN_NAME}"
 
 # 舊 Volume 平滑升級：同步多網域動態垃圾信隔離腳本 (quarantine_redirect.lua & autoreply_handler.sieve)
 if [ -f "/usr/local/share/kafeiou-multidomain/quarantine_redirect.lua" ]; then
-  if [ ! -f "/etc/rspamd/kafeiou.d/quarantine_redirect.lua" ] || ! grep -q "load_hosted_domains" /etc/rspamd/kafeiou.d/quarantine_redirect.lua; then
+  if [ ! -f "/etc/rspamd/kafeiou.d/quarantine_redirect.lua" ] || ! grep -q "del_rcpt" /etc/rspamd/kafeiou.d/quarantine_redirect.lua; then
     mkdir -p /etc/rspamd/kafeiou.d
     cp -f /usr/local/share/kafeiou-multidomain/quarantine_redirect.lua /etc/rspamd/kafeiou.d/quarantine_redirect.lua
     chown _rspamd:_rspamd /etc/rspamd/kafeiou.d/quarantine_redirect.lua 2>/dev/null || true
   fi
+fi
+if [ -f "/etc/postfix/milter_header_checks" ] && grep -qE 'REDIRECT' /etc/postfix/milter_header_checks; then
+  # 移除舊版單網域硬寫 REDIRECT，避免蓋掉多網域 quarantine_redirect.lua 的 spam@<domain>
+  sed -i -E 's|^(/.*REDIRECT.*)|# [migrated to multi-domain milter] \1|' /etc/postfix/milter_header_checks
 fi
 if [ -f "/usr/local/share/kafeiou-multidomain/autoreply_handler.sieve" ]; then
   if [ ! -f "/etc/dovecot/sieve/global/autoreply_handler.sieve" ] || ! grep -q "rcpt_domain" /etc/dovecot/sieve/global/autoreply_handler.sieve; then

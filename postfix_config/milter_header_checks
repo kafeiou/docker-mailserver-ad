@@ -1,7 +1,9 @@
 # /etc/postfix/milter_header_checks
-# 僅針對 Rspamd 判定為 reject（高分門檻，經 quarantine_redirect.lua 轉為零退信 accept 並注入標頭）
-# 之郵件單獨重定向至隔離帳號 SPAM_EMAIL（使用者本人信箱與 Junk 不會收到）。
-# 註：add header / X-Spam: YES 放行至 Dovecot Sieve 雙份投遞（使用者 Junk + 抄送 SPAM_EMAIL）。
-/^X-Quarantine-Original-Action:\s+reject/i    REDIRECT SPAM_EMAIL
-/^X-Rspamd-Action:\s+reject/i                 REDIRECT SPAM_EMAIL
-
+# =========================================================================
+# 多網域動態隔離說明：
+# - Rspamd 判定為 reject（高分門檻）之郵件，已由 Rspamd 原生 Milter
+#   (kafeiou.d/quarantine_redirect.lua) 透過 del_rcpt + add_rcpt 精準
+#   改寫至各收件網域專屬的 spam@<domain>（零退信，不需在此硬寫單一 REDIRECT）。
+# - Rspamd 判定為 add header / X-Spam: YES 之郵件，交由 Dovecot 全域 Sieve
+#   歸檔至使用者 Junk 並抄送至該網域的 spam@<domain>。
+# =========================================================================
