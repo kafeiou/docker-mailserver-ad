@@ -1,0 +1,18 @@
+/var/log/maillog
+/var/log/secure {
+    monthly
+    rotate 12
+    missingok
+    notifempty
+    dateext
+    dateformat -%Y%m%d
+    dateyesterday
+    compress
+    compresscmd /usr/bin/bzip2
+    uncompresscmd /usr/bin/bunzip2
+    compressext .bz2
+    sharedscripts
+    postrotate
+        /bin/kill -HUP $(cat /var/run/syslogd.pid 2>/dev/null) 2>/dev/null || /usr/bin/pkill -HUP rsyslogd 2>/dev/null || true
+    endscript
+}

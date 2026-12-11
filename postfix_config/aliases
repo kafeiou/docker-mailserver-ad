@@ -5,8 +5,7 @@
 
 mailer-daemon  postmaster
 postmaster     SPAM_EMAIL
-root           SPAM_EMAIL
-abuse          SPAM_EMAIL
+abuse          postmaster
 
 #### example ####
 # xxx@test.com   1@test.com, 2@test2.com.tw

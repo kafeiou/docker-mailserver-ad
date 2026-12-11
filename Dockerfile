@@ -8,7 +8,7 @@ RUN curl https://rspamd.com/rpm-stable/centos-10/rspamd.repo > /etc/yum.repos.d/
 RUN update-crypto-policies --set LEGACY
 RUN rpm --import https://rspamd.com/rpm-stable/gpg.key
 RUN dnf update -y
-RUN dnf -y install git man sudo chrony crontabs postfix-* htop procps-ng ca-certificates unbound valkey rspamd libffi-devel dovecot-pigeonhole python3 opendkim-tools opendkim bind-utils net-tools postfix cyrus-sasl cyrus-sasl-plain cyrus-sasl-md5 clamav clamd clamav-update clamav-devel clamav-scanner-systemd clamav-data clamav-server clamav-server-systemd dovecot supervisor httpd mod_ssl telnet rsyslog vi vim wget rsync glibc-gconv-extra 
+RUN dnf -y install git man sudo chrony crontabs logrotate bzip2 postfix-* htop procps-ng ca-certificates unbound valkey rspamd libffi-devel dovecot-pigeonhole python3 opendkim-tools opendkim bind-utils net-tools postfix cyrus-sasl cyrus-sasl-plain cyrus-sasl-md5 clamav clamd clamav-update clamav-devel clamav-scanner-systemd clamav-data clamav-server clamav-server-systemd dovecot supervisor httpd mod_ssl telnet rsyslog vi vim wget rsync glibc-gconv-extra 
 # Restore Rocky Linux 10.2 modern DEFAULT crypto policy (enables TLS 1.3 Post-Quantum Hybrid X25519MLKEM768)
 RUN update-crypto-policies --set DEFAULT
 EXPOSE 25 143 465 587 993 995 4190
@@ -19,6 +19,7 @@ COPY listen.conf /etc/rsyslog.d/listen.conf
 COPY postfix_config/ /etc/postfix/
 COPY sysconfig/ /etc/sysconfig/
 COPY dovecot/ /etc/dovecot/
+COPY dovecot/conf.d/auth-passwdfile.conf.ext /usr/local/share/kafeiou-dovecot/auth-passwdfile.conf.ext
 COPY opendkim/ /etc/opendkim/
 COPY rspamd/  /etc/rspamd/
 COPY rspamd_www/sbom.html /usr/share/rspamd/www/sbom.html
@@ -31,6 +32,7 @@ COPY getOpenDKIM.sh /getOpenDKIM.sh
 COPY make_fake_cert.sh /make_fake_cert.sh
 COPY scripts/ /usr/lib/dovecot/sieve-pipe/
 RUN cp /usr/lib/dovecot/sieve-pipe/postlogin.sh /usr/lib/dovecot/postlogin.sh && chmod 755 /usr/lib/dovecot/postlogin.sh
+RUN cp /usr/lib/dovecot/sieve-pipe/localuser.sh /usr/local/bin/localuser && chmod 755 /usr/local/bin/localuser
 RUN chmod 755 /usr/lib/dovecot/sieve-pipe/*.py /usr/lib/dovecot/sieve-pipe/*.sh
 RUN /usr/sbin/unbound-anchor -a /var/lib/unbound/root.key -c /etc/unbound/icannbundle.pem
 RUN unbound-control-setup

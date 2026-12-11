@@ -218,6 +218,48 @@ if n > 0:
 fi
 /usr/sbin/postmap /etc/postfix/aliases
 /usr/sbin/postalias lmdb:/etc/aliases
+
+# -------------------------------------------------------------
+# 可選本機虛擬帳號機制 (Local Virtual Accounts, e.g. postmaster)
+# 預設為空，不影響現有 AD/LDAP 帳號；支援舊 Volume 平滑升級
+# -------------------------------------------------------------
+touch /etc/dovecot/local-users
+if getent group dovecot >/dev/null 2>&1; then
+  chown root:dovecot /etc/dovecot/local-users
+  chmod 640 /etc/dovecot/local-users
+else
+  chmod 600 /etc/dovecot/local-users
+fi
+
+if [ ! -f "/etc/dovecot/conf.d/auth-passwdfile.conf.ext" ] && [ -f "/usr/local/share/kafeiou-dovecot/auth-passwdfile.conf.ext" ]; then
+  mkdir -p /etc/dovecot/conf.d
+  cp -f /usr/local/share/kafeiou-dovecot/auth-passwdfile.conf.ext /etc/dovecot/conf.d/auth-passwdfile.conf.ext
+fi
+if [ -f "/etc/dovecot/conf.d/10-auth.conf" ] && ! grep -qE '^!include auth-passwdfile\.conf\.ext' /etc/dovecot/conf.d/10-auth.conf; then
+  sed -i 's/^#!include auth-passwdfile\.conf\.ext/!include auth-passwdfile.conf.ext/' /etc/dovecot/conf.d/10-auth.conf
+  if ! grep -qE '^!include auth-passwdfile\.conf\.ext' /etc/dovecot/conf.d/10-auth.conf; then
+    sed -i 's/^!include auth-ldap\.conf\.ext/!include auth-passwdfile.conf.ext\n!include auth-ldap.conf.ext/' /etc/dovecot/conf.d/10-auth.conf
+  fi
+fi
+
+touch /etc/postfix/local_mailboxes
+chmod 644 /etc/postfix/local_mailboxes
+/usr/sbin/postmap /etc/postfix/local_mailboxes
+if [ -f "/etc/postfix/main.cf" ] && ! grep -q "local_mailboxes" /etc/postfix/main.cf; then
+  sed -i 's|^virtual_mailbox_maps\s*=\s*|virtual_mailbox_maps = lmdb:/etc/postfix/local_mailboxes, |' /etc/postfix/main.cf
+fi
+
+# -------------------------------------------------------------
+# 每月 2 號 06:00 定期將上月 maillog & secure (.bz2) 寄給 postmaster
+# -------------------------------------------------------------
+mkdir -p /etc/cron.d
+cat << 'EOF' > /etc/cron.d/kafeiou-monthly-logs
+# Monthly bzip2 log archive delivery to postmaster (2nd of every month at 06:00)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+0 6 2 * * root /usr/bin/python3 /usr/lib/dovecot/sieve-pipe/send_monthly_logs.py >> /var/log/monthly_log_mailer.log 2>&1
+EOF
+chmod 644 /etc/cron.d/kafeiou-monthly-logs
 # -------------------------------------------------------------
 # 智慧自動回覆 (Email-Driven Auto-Reply / Sieve) 啟動防呆初始化
 # -------------------------------------------------------------
@@ -376,6 +418,7 @@ SEARCH_BASE="${SEARCH_BASE}"
 BIND_DN="${BIND_DN}"
 BIND_PW="${BIND_PW}"
 ENABLE_LDAPS="${ENABLE_LDAPS}"
+SPAM_EMAIL="${SPAM_EMAIL}"
 EOF
 chown vmail:vmail /etc/dovecot/postlogin.env
 chmod 640 /etc/dovecot/postlogin.env

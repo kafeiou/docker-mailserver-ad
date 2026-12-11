@@ -739,7 +739,7 @@ smtpd_helo_restrictions =
 ##############################################################
 virtual_mailbox_domains = /etc/postfix/domains
 virtual_mailbox_base = /home/vmail/
-virtual_mailbox_maps = ldap:/etc/postfix/ldap-users.cf
+virtual_mailbox_maps = lmdb:/etc/postfix/local_mailboxes, ldap:/etc/postfix/ldap-users.cf
 virtual_uid_maps = static:1001
 virtual_gid_maps = static:1001
 virtual_alias_maps = lmdb:/etc/postfix/aliases,ldap:/etc/postfix/ldap-aliases.cf
