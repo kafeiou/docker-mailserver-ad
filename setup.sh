@@ -176,7 +176,7 @@ else
 fi 
 
 if [ ! -f "/etc/opendkim/keys/default.private" ];  then
-  /usr/sbin/opendkim-genkey -d "${DOMAIN_NAME}" ;
+  /usr/sbin/opendkim-genkey -b 2048 -r -s default -d "${DOMAIN_NAME}" ;
   /usr/bin/cp default.* /etc/opendkim/keys
   /usr/bin/mkdir -p  /var/lib/rspamd/dkim
   /usr/bin/cp default.private /var/lib/rspamd/dkim/${DOMAIN_NAME}.dkim.key

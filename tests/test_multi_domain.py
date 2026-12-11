@@ -58,6 +58,7 @@ class TestMultiDomainManagement(unittest.TestCase):
         setup_sh = (ROOT / "setup.sh").read_text(encoding="utf-8")
         self.assertIn("load_hosted_domains", setup_sh)
         self.assertIn("rcpt_domain", setup_sh)
+        self.assertIn("opendkim-genkey -b 2048 -r -s default", setup_sh)
 
     def test_multilanguage_docs_updated(self):
         for doc in (
