@@ -100,6 +100,9 @@ class TestMonthlyLogsAndLocalUser(unittest.TestCase):
             auth_conf.index("!include auth-ldap.conf.ext"),
         )
 
+        passwdfile_conf = (ROOT / "dovecot" / "conf.d" / "auth-passwdfile.conf.ext").read_text(encoding="utf-8")
+        self.assertIn("result_failure = return-fail", passwdfile_conf)
+
         localuser_sh = (ROOT / "scripts" / "localuser.sh").read_text(encoding="utf-8")
         self.assertIn("built-in system account and cannot be deleted", localuser_sh)
 

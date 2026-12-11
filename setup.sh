@@ -241,14 +241,17 @@ else
   chmod 600 /etc/dovecot/local-users
 fi
 
-if [ ! -f "/etc/dovecot/conf.d/auth-passwdfile.conf.ext" ] && [ -f "/usr/local/share/kafeiou-dovecot/auth-passwdfile.conf.ext" ]; then
+if [ -f "/usr/local/share/kafeiou-dovecot/auth-passwdfile.conf.ext" ]; then
   mkdir -p /etc/dovecot/conf.d
   cp -f /usr/local/share/kafeiou-dovecot/auth-passwdfile.conf.ext /etc/dovecot/conf.d/auth-passwdfile.conf.ext
 fi
-if [ -f "/etc/dovecot/conf.d/10-auth.conf" ] && ! grep -qE '^!include auth-passwdfile\.conf\.ext' /etc/dovecot/conf.d/10-auth.conf; then
-  sed -i 's/^#!include auth-passwdfile\.conf\.ext/!include auth-passwdfile.conf.ext/' /etc/dovecot/conf.d/10-auth.conf
-  if ! grep -qE '^!include auth-passwdfile\.conf\.ext' /etc/dovecot/conf.d/10-auth.conf; then
-    sed -i 's/^!include auth-ldap\.conf\.ext/!include auth-passwdfile.conf.ext\n!include auth-ldap.conf.ext/' /etc/dovecot/conf.d/10-auth.conf
+if [ -f "/etc/dovecot/conf.d/10-auth.conf" ]; then
+  # 強制確保 auth-passwdfile.conf.ext 永遠位於 auth-ldap.conf.ext 之前（修復舊 Volume 升級順序顛倒）
+  sed -i -E '/^#?!include auth-passwdfile\.conf\.ext/d' /etc/dovecot/conf.d/10-auth.conf
+  if grep -qE '^(# \[no-ldap\] )?!include auth-ldap\.conf\.ext' /etc/dovecot/conf.d/10-auth.conf; then
+    sed -i -E 's|^((# \[no-ldap\] )?!include auth-ldap\.conf\.ext)|!include auth-passwdfile.conf.ext\n\1|' /etc/dovecot/conf.d/10-auth.conf
+  else
+    echo "!include auth-passwdfile.conf.ext" >> /etc/dovecot/conf.d/10-auth.conf
   fi
 fi
 
